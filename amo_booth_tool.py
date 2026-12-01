@@ -127,17 +127,55 @@ def load_fam_rscm_data():
             "Rural and Small Community Measure (RSCM)*": "RSCM",
             "Farm Area Measure (FAM)**": "FAM",
         })
-        fam_df["FAM"] = pd.to_numeric(fam_df["FAM"], errors='coerce').fillna(0.0)
-        fam_df["RSCM"] = pd.to_numeric(fam_df["RSCM"], errors='coerce').fillna(0.0)
+        # Align 2016 MoF MunId codes with current MMAH FIR codes
+        munid_remap = {
+            5124: 5125,  # Gordon/Barrie Island M (Manitoulin, Northeast)
+            5446: 5447,  # Charlton and Dack M (Timiskaming, Northeast)
+            1950: 1999,  # Toronto C (GTA)
+        }
+        fam_df["fir_code"] = fam_df["fir_code"].replace(munid_remap)
+        fam_df["FAM_raw"] = pd.to_numeric(fam_df["FAM"], errors="coerce")
+        fam_df["FAM_is_na"] = fam_df["FAM_raw"].isna()
+        fam_df["FAM"] = fam_df["FAM_raw"].fillna(0.0)
+        fam_df["RSCM"] = pd.to_numeric(fam_df["RSCM"], errors="coerce").fillna(0.0)
+        # Add Moosonee T (FIR 5665, Cochrane District, Northeast Ontario) which is omitted from the 2016 table
+        if 5665 not in set(fam_df["fir_code"]):
+            moosonee_row = pd.DataFrame([{
+                "fir_code": 5665,
+                "Municipality": "Moosonee T",
+                "Tier": "ST",
+                "Region": "Northeast",
+                "RSCM": 1.0,
+                "FAM_raw": 0.0,
+                "FAM_is_na": False,
+                "FAM": 0.0,
+            }])
+            fam_df = pd.concat([fam_df, moosonee_row], ignore_index=True)
         return fam_df
     except Exception:
         return pd.DataFrame()
+
+
+@st.cache_data(max_entries=1, ttl=1800)
+def load_ompf_2026_data():
+    """Load official 2026 Ministry of Finance OMPF ($600M) allocations mapped to all 414 municipalities."""
+    try:
+        p = Path(__file__).parent.absolute() / "data" / "derived" / "ompf_2026_allocations.csv"
+        if p.exists():
+            df26 = pd.read_csv(p)
+            df26["sgc_code"] = df26["sgc_code"].astype(str).str.zfill(7)
+            df26["ompf_2026"] = pd.to_numeric(df26["ompf_2026"], errors="coerce").fillna(0.0)
+            return df26
+    except Exception:
+        pass
+    return pd.DataFrame()
 
 
 fir_df = load_fir_data()
 geo_df = load_geo_data()
 boundaries = load_boundaries()
 fam_rscm_df = load_fam_rscm_data()
+ompf_2026_df = load_ompf_2026_data()
 
 if fir_df.empty or geo_df.empty:
     st.error("Data missing. Please run ETL pipelines.")
@@ -150,14 +188,23 @@ geo_df["sgc_code"] = geo_df["sgc_code"].astype(str).str.zfill(7)
 # Build FAM/RSCM lookups
 rscm_lookup = {}
 fam_lookup = {}
+fam_na_lookup = {}
 region_lookup = {}
 if not fam_rscm_df.empty:
     rscm_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["RSCM"]))
     fam_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["FAM"]))
+    fam_na_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["FAM_is_na"]))
     region_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["Region"]))
 
+# Official 2026 MoF OMPF ($600M program) lookup by SGC code
+ompf_2026_lookup = {}
+HAS_OMPF_2026 = False
+if not ompf_2026_df.empty:
+    ompf_2026_lookup = dict(zip(ompf_2026_df["sgc_code"], ompf_2026_df["ompf_2026"]))
+    HAS_OMPF_2026 = True
+
 def is_eligible(fir_code):
-    """Apply the 3-Gate eligibility test."""
+    """Apply the 3-Gate eligibility test: Northern Ontario OR RSCM >= 25% OR FAM > 5%."""
     rscm = rscm_lookup.get(fir_code, 0.0)
     fam = fam_lookup.get(fir_code, 0.0)
     region = region_lookup.get(fir_code, "")
@@ -165,20 +212,44 @@ def is_eligible(fir_code):
     return is_northern or rscm >= 0.25 or fam > 0.05
 
 # Precalculate OMPF $1B Scenario denominators
-latest_ompf_df = fir_df[fir_df['tier'] != 'upper'].sort_values('year').drop_duplicates('sgc_code', keep='last').copy()
-latest_ompf_df['ompf_grant'] = latest_ompf_df['ompf_grant'].fillna(0.0)
-TOTAL_CURRENT_OMPF = latest_ompf_df['ompf_grant'].sum()  # ~$497M
+# Primary baseline: Official 2026 Ministry of Finance OMPF allocations ($600M total envelope;
+# $597.55M across 379 single/lower-tier municipalities + $2.27M upper-tier transitional).
+# Fallback (if ompf_2026_allocations.csv unavailable): latest FIR Schedule 10 line 0620.
+non_upper_fir = fir_df[fir_df["tier"] != "upper"].sort_values("year").copy()
+latest_ompf_df = non_upper_fir.drop_duplicates("sgc_code", keep="last").copy()
+if HAS_OMPF_2026:
+    latest_ompf_df["ompf_grant_current"] = latest_ompf_df["sgc_code"].map(lambda c: float(ompf_2026_lookup.get(c, 0.0)))
+    OMPF_BASELINE_YEAR = 2026
+    OMPF_BASELINE_LABEL = "2026 MoF"
+else:
+    for idx, row in latest_ompf_df.iterrows():
+        if pd.isna(row.get("ompf_grant")):
+            sgc_hist = non_upper_fir[(non_upper_fir["sgc_code"] == row["sgc_code"]) & (non_upper_fir["ompf_grant"].notna())]
+            if not sgc_hist.empty and float(sgc_hist.iloc[-1]["ompf_grant"]) > 0:
+                latest_ompf_df.at[idx, "ompf_grant"] = float(sgc_hist.iloc[-1]["ompf_grant"])
+    latest_ompf_df["ompf_grant_current"] = latest_ompf_df["ompf_grant"].fillna(0.0)
+    OMPF_BASELINE_YEAR = 2024
+    OMPF_BASELINE_LABEL = "2024 FIR"
+
+TOTAL_CURRENT_OMPF = latest_ompf_df["ompf_grant_current"].sum()
 SCENARIO_OMPF_TOTAL = 1_000_000_000
 
 # Calculate the "rural-only" pool for the gated scenario
 RURAL_CURRENT_OMPF = 0.0
 URBAN_LEAKAGE_OMPF = 0.0
+ELIGIBLE_MUNI_COUNT = 0
+FILTERED_URBAN_COUNT = 0
+FILTERED_URBAN_WITH_GRANT_COUNT = 0
 for _, row in latest_ompf_df.iterrows():
-    grant = float(row.get("ompf_grant", 0.0))
+    grant = float(row.get("ompf_grant_current", 0.0))
     if is_eligible(row["fir_code"]):
         RURAL_CURRENT_OMPF += grant
+        ELIGIBLE_MUNI_COUNT += 1
     else:
         URBAN_LEAKAGE_OMPF += grant
+        FILTERED_URBAN_COUNT += 1
+        if grant > 0:
+            FILTERED_URBAN_WITH_GRANT_COUNT += 1
 
 # Create municipality lookups
 community_lookup = {}
@@ -189,15 +260,26 @@ for _, row in geo_df.iterrows():
     county = str(row.get("county", "")).strip() if pd.notna(row.get("county")) else ""
     csd_type = str(row.get("csd_type", "")).strip() if pd.notna(row.get("csd_type")) else ""
     code = row["sgc_code"]
+    if code == "3556106" and csd_type.lower() == "indian reserve":
+        csd_type = "Town"  # Town of Moosonee
+    elif code == "3560100":
+        # FIR crosswalk assigns Municipality of Wawa (FIR 5776, Algoma District) to 3560100
+        name = "Wawa"
+        county = "Algoma"
+        csd_type = "Municipality"
     
     csd_type_lookup[code] = csd_type
     county_lookup[code] = county
     
-    # Disambiguate when municipality name matches county name (e.g. Town of Essex vs Essex County)
+    # Include municipal classification (Town, Township, Municipality, City, Village) to prevent look-alike confusion
     if county and name.lower() == county.lower() and csd_type:
         label = f"{name} ({csd_type})"
+    elif county and csd_type:
+        label = f"{name} ({csd_type}, {county})"
     elif county:
         label = f"{name} ({county})"
+    elif csd_type:
+        label = f"{name} ({csd_type})"
     else:
         label = name
     community_lookup[code] = label
@@ -226,13 +308,13 @@ with st.sidebar:
     st.markdown("**Rural Ontario Municipal Association**")
     st.caption("OFA Fair Farm Taxes & OMPF Briefing Tool")
     
-    default_idx = available_names.index("Zorra (Oxford)") if "Zorra (Oxford)" in available_names else 0
+    default_idx = next((i for i, n in enumerate(available_names) if n.startswith("Zorra (")), 0)
     selected_name = st.selectbox("Select Municipality", options=available_names, index=default_idx)
     selected_sgc = reverse_lookup[selected_name]
     
     st.markdown("---")
     st.metric("Municipalities Tracked", len(available_names))
-    st.caption("Data source: Ontario Financial Information Return (FIR) 2010-2024")
+    st.caption("Data sources: Ontario FIR (2010–2024) & Official 2026 MoF OMPF ($600M)")
 
     # Booth Leads Counter & Export
     leads_df = get_booth_leads_df()
@@ -290,8 +372,13 @@ st.caption(f"🏛️ **Classification:** {type_desc} · **County/Region:** {muni
 # --- Eligibility Banner ---
 muni_rscm = rscm_lookup.get(fir_code, 0.0)
 muni_fam = fam_lookup.get(fir_code, 0.0)
+muni_fam_is_na = fam_na_lookup.get(fir_code, False)
 muni_region = region_lookup.get(fir_code, "")
 muni_eligible = is_eligible(fir_code)
+fam_display_str = "N/A (Not published by MoF when RSCM < 25%)" if (muni_fam_is_na and muni_rscm < 0.25) else f"{muni_fam:.1%}"
+
+def safe_val(v):
+    return float(v) if pd.notna(v) else 0.0
 
 if muni_eligible:
     reasons = []
@@ -303,7 +390,13 @@ if muni_eligible:
         reasons.append(f"FAM > 5% ({muni_fam:.1%})")
     st.success(f"✅ **{selected_name}** qualifies under the proposed Rural OMPF Guidelines — {', '.join(reasons)}")
 else:
-    st.error(f"🚫 **{selected_name}** would NOT qualify under the proposed Rural OMPF Guidelines (RSCM: {muni_rscm:.1%} | FAM: {muni_fam:.1%} | Region: {muni_region or 'N/A'})")
+    st.error(f"🚫 **{selected_name}** would NOT qualify under the proposed Rural OMPF Guidelines based on published MoF data (RSCM: {muni_rscm:.1%} | FAM: {fam_display_str} | Region: {muni_region or 'N/A'})")
+    if muni_fam_is_na and muni_rscm >= 0.05 and safe_val(latest_row.get("farmland_cva")) >= 50_000_000 and muni_type.lower() != "city":
+        st.info(
+            "ℹ️ **Note on Farm Area Measure (FAM):** The Ministry of Finance only publishes FAM values for municipalities with RSCM ≥ 25%. "
+            "Under OFA's 3-Gate model (Northern OR RSCM ≥ 25% OR FAM > 5%), agricultural municipalities with substantial active farmland "
+            "would be evaluated by MoF using Ontario Parcel farmland area data."
+        )
 
 # --- Section 1: Map ---
 if HAS_PYDECK and boundaries is not None:
@@ -396,28 +489,36 @@ if HAS_PYDECK and boundaries is not None:
 
 # --- Calculations ---
 TARGET_RATIO = 0.15
-current_ratio = latest_row.get("farmland_tax_ratio", 0)
+
+# Handle partial latest-year FIR filings where Schedule 26A (CVA/taxes) was left blank (e.g., Thames Centre 2023, Renfrew T 2024)
+tax_row = latest_row
+tax_data_year = int(latest_year)
+if safe_val(latest_row.get("residential_cva")) == 0 and safe_val(latest_row.get("farmland_cva")) == 0:
+    valid_cva_rows = muni_df[muni_df["residential_cva"].fillna(0) > 0]
+    if not valid_cva_rows.empty:
+        tax_row = valid_cva_rows.iloc[-1]
+        tax_data_year = int(tax_row["year"])
+
+current_ratio = tax_row.get("farmland_tax_ratio", 0)
 if pd.isna(current_ratio): current_ratio = 0
 
 is_below_or_equal = (current_ratio <= TARGET_RATIO and current_ratio > 0)
-
-def safe_val(v): return float(v) if pd.notna(v) else 0.0
 
 res = None
 if not is_below_or_equal and current_ratio > 0:
     res = calculate_ratio_direct(
         chosen_ratio=TARGET_RATIO,
-        farm_cva=safe_val(latest_row.get("farmland_cva")),
-        res_cva=safe_val(latest_row.get("residential_cva")),
-        com_cva=safe_val(latest_row.get("commercial_cva")),
-        ind_cva=safe_val(latest_row.get("industrial_cva")),
+        farm_cva=safe_val(tax_row.get("farmland_cva")),
+        res_cva=safe_val(tax_row.get("residential_cva")),
+        com_cva=safe_val(tax_row.get("commercial_cva")),
+        ind_cva=safe_val(tax_row.get("industrial_cva")),
         ft_ratio=current_ratio,
-        ct_ratio=safe_val(latest_row.get("commercial_tax_ratio")),
-        it_ratio=safe_val(latest_row.get("industrial_tax_ratio")),
-        total_muni_taxes=safe_val(latest_row.get("total_muni_taxes")),
-        current_res_taxes=safe_val(latest_row.get("residential_muni_taxes")),
-        current_burden=safe_val(latest_row.get("farmland_share_of_taxes")),
-        total_households=safe_val(latest_row.get("total_households"))
+        ct_ratio=safe_val(tax_row.get("commercial_tax_ratio")),
+        it_ratio=safe_val(tax_row.get("industrial_tax_ratio")),
+        total_muni_taxes=safe_val(tax_row.get("total_muni_taxes")),
+        current_res_taxes=safe_val(tax_row.get("residential_muni_taxes")),
+        current_burden=safe_val(tax_row.get("farmland_share_of_taxes")),
+        total_households=safe_val(tax_row.get("total_households"))
     )
     if res:
         redistribution_amount = res.farm_savings_total
@@ -427,8 +528,24 @@ else:
     redistribution_amount = 0
 
 # OMPF Calc — Scenario A: $1B Unfettered (current formula)
-ompf_grant = safe_val(latest_row.get("ompf_grant"))
-total_rev = safe_val(latest_row.get("total_revenue"))
+# Primary baseline: Official 2026 Ministry of Finance OMPF allocation ($600M total envelope).
+ompf_row = latest_row
+if HAS_OMPF_2026:
+    ompf_grant = float(ompf_2026_lookup.get(selected_sgc, 0.0))
+    ompf_data_year = 2026
+    ompf_source_tag = "2026 MoF"
+else:
+    ompf_data_year = int(latest_year)
+    ompf_source_tag = f"{ompf_data_year} FIR"
+    if pd.isna(latest_row.get("ompf_grant")):
+        valid_ompf_rows = muni_df[muni_df["ompf_grant"].notna() & (muni_df["ompf_grant"] > 0)]
+        if not valid_ompf_rows.empty:
+            ompf_row = valid_ompf_rows.iloc[-1]
+            ompf_data_year = int(ompf_row["year"])
+            ompf_source_tag = f"{ompf_data_year} FIR"
+    ompf_grant = safe_val(ompf_row.get("ompf_grant"))
+
+total_rev = safe_val(ompf_row.get("total_revenue"))
 current_share = ompf_grant / TOTAL_CURRENT_OMPF if TOTAL_CURRENT_OMPF > 0 else 0
 scenario_grant_unfettered = current_share * SCENARIO_OMPF_TOTAL
 additional_ompf_unfettered = scenario_grant_unfettered - ompf_grant
@@ -440,7 +557,7 @@ if muni_eligible and RURAL_CURRENT_OMPF > 0:
     additional_ompf_gated = scenario_grant_gated - ompf_grant
 else:
     scenario_grant_gated = 0.0
-    additional_ompf_gated = -ompf_grant  # They lose their current grant
+    additional_ompf_gated = -ompf_grant if ompf_grant > 0 else 0.0  # They lose their current grant
 
 current_provincial_support_share = ompf_grant / total_rev if total_rev > 0 else 0
 
@@ -457,15 +574,17 @@ with col1:
         st.markdown(f"Under OFA's proposed **{TARGET_RATIO:.2f}** maximum ratio, the revenue-neutral shift across all property classes:")
         st.metric("Farm Tax Relief", f"${redistribution_amount:,.0f}")
         if res and res.res_increase_per_household_month:
-            st.caption(f"Impact to average household: **\\${res.res_increase_per_household_month:,.2f}/month** · Current ratio: {current_ratio:.4f}")
+            st.caption(f"Impact to average household: **\\${res.res_increase_per_household_month:,.2f}/month** · Current ratio: {current_ratio:.4f} ({tax_data_year} FIR)")
         else:
-            st.caption(f"Current farm tax ratio: **{current_ratio:.4f}** ({latest_year} data).")
+            st.caption(f"Current farm tax ratio: **{current_ratio:.4f}** ({tax_data_year} data).")
+        if tax_data_year != int(latest_year):
+            st.caption(f"ℹ️ *{latest_year} FIR Schedule 26A assessment data was blank; using {tax_data_year} FIR assessment data.*")
 
 with col2:
     st.markdown("### 📊 Restored Provincial Funding")
     st.markdown(f"If the OMPF is restored to **\\$1 Billion** under the **current formula**:")
     st.metric("Additional Annual OMPF", f"${additional_ompf_unfettered:,.0f}")
-    st.caption(f"Current ({latest_year}): **\\${ompf_grant:,.0f}** → Scenario: **\\${scenario_grant_unfettered:,.0f}**")
+    st.caption(f"Current ({ompf_source_tag}): **\\${ompf_grant:,.0f}** → Scenario: **\\${scenario_grant_unfettered:,.0f}**")
 
 with col3:
     st.markdown("### 🛡️ Rural-Targeted Funding")
@@ -473,7 +592,7 @@ with col3:
         bonus = additional_ompf_gated - additional_ompf_unfettered
         st.markdown(f"If the OMPF is restored to **\\$1 Billion** with **rural-only eligibility**:")
         st.metric("Additional Annual OMPF (Gated)", f"${additional_ompf_gated:,.0f}", delta=f"+${bonus:,.0f} vs current formula")
-        st.caption(f"Gated Scenario: **\\${scenario_grant_gated:,.0f}**. Rural gate redirects \\${URBAN_LEAKAGE_OMPF:,.0f} from urban centres.")
+        st.caption(f"Gated Scenario: **\\${scenario_grant_gated:,.0f}**. Rural gate redirects \\${URBAN_LEAKAGE_OMPF:,.0f} ({ompf_source_tag}) from {FILTERED_URBAN_WITH_GRANT_COUNT} urban centres.")
     else:
         st.metric("OMPF Under Gated Model", "$0", delta=f"-${ompf_grant:,.0f}")
         st.caption("This municipality does not meet the RSCM, FAM, or Northern eligibility gates.")
@@ -496,10 +615,15 @@ elif muni_eligible and is_below_or_equal:
 historical_records = []
 if not muni_df.empty:
     for _, h_row in muni_df.iterrows():
+        h_farm_cva = safe_val(h_row.get("farmland_cva"))
+        h_res_cva = safe_val(h_row.get("residential_cva"))
+        # Skip incomplete partial filing years where Schedule 26A CVA was completely omitted
+        if h_farm_cva == 0 and h_res_cva == 0:
+            continue
         historical_records.append({
             "year": int(h_row.get("year", 0)),
-            "farmland_cva": safe_val(h_row.get("farmland_cva")),
-            "residential_cva": safe_val(h_row.get("residential_cva")),
+            "farmland_cva": h_farm_cva,
+            "residential_cva": h_res_cva,
             "farmland_tax_ratio": safe_val(h_row.get("farmland_tax_ratio")),
             "farmland_share_of_taxes": safe_val(h_row.get("farmland_share_of_taxes")),
             "ompf_grant": safe_val(h_row.get("ompf_grant")),
@@ -522,8 +646,13 @@ report_payload = {
     "sgc_code": selected_sgc,
     "fir_code": fir_code,
     "latest_year": latest_year,
+    "ompf_data_year": ompf_data_year,
+    "ompf_source_tag": ompf_source_tag,
+    "total_current_ompf": TOTAL_CURRENT_OMPF,
+    "filtered_urban_with_grant_count": FILTERED_URBAN_WITH_GRANT_COUNT,
     "muni_rscm": muni_rscm,
     "muni_fam": muni_fam,
+    "muni_fam_is_na": muni_fam_is_na,
     "muni_region": muni_region,
     "muni_eligible": muni_eligible,
     "current_ratio": current_ratio,
@@ -661,14 +790,15 @@ with st.expander("📈 Fair Farm Taxes — Details", expanded=True):
     if not muni_df.empty:
         c1, c2 = st.columns(2)
         with c1:
-            # Indexed CVA growth
-            base_year = muni_df["year"].min()
-            cva_df = muni_df[["year", "farmland_cva", "residential_cva"]].copy().dropna(subset=["farmland_cva"])
+            # Indexed CVA growth (filter out zero-CVA template/partial years so base_farm=0 or mid-series 0s don't distort index)
+            cva_df = muni_df[["year", "farmland_cva", "residential_cva"]].copy().dropna(subset=["farmland_cva", "residential_cva"])
+            cva_df = cva_df[(cva_df["farmland_cva"] > 0) & (cva_df["residential_cva"] > 0)].copy()
             if not cva_df.empty:
+                base_year = int(cva_df["year"].min())
                 base_farm = cva_df.iloc[0]["farmland_cva"]
                 base_res = cva_df.iloc[0]["residential_cva"]
-                cva_df["Farm CVA Growth"] = (cva_df["farmland_cva"] / base_farm) * 100 if base_farm > 0 else 100
-                cva_df["Res CVA Growth"] = (cva_df["residential_cva"] / base_res) * 100 if base_res > 0 else 100
+                cva_df["Farm CVA Growth"] = (cva_df["farmland_cva"] / base_farm) * 100
+                cva_df["Res CVA Growth"] = (cva_df["residential_cva"] / base_res) * 100
                 
                 fig = px.line(cva_df, x="year", y=["Farm CVA Growth", "Res CVA Growth"], 
                               title=f"Assessment Growth Since {base_year} (Index=100)",
@@ -712,14 +842,28 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
     if not muni_df.empty:
         c1, c2 = st.columns(2)
         with c1:
-            ompf_df = muni_df[["year", "ompf_grant"]].dropna()
+            ompf_df = muni_df[["year", "ompf_grant"]].dropna().copy()
+            ompf_df["Source"] = "FIR Actual"
+            if HAS_OMPF_2026:
+                ompf_df = pd.concat(
+                    [ompf_df, pd.DataFrame([{"year": 2026, "ompf_grant": ompf_grant, "Source": "2026 MoF Allocation"}])],
+                    ignore_index=True,
+                )
             if not ompf_df.empty:
-                fig3 = px.bar(ompf_df, x="year", y="ompf_grant", title="OMPF Grant Allocation Over Time",
-                              color_discrete_sequence=["#D32F2F"])
+                fig3 = px.bar(
+                    ompf_df,
+                    x="year",
+                    y="ompf_grant",
+                    color="Source",
+                    title="OMPF Grant Allocation Over Time (FIR & 2026 MoF)",
+                    color_discrete_map={"FIR Actual": "#D32F2F", "2026 MoF Allocation": "#2E7D32"},
+                )
                 fig3.update_layout(
                     yaxis_title="Grant Amount ($)", 
                     xaxis_title="Year",
                     yaxis_tickformat="$,.0f",
+                    legend_title=None,
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1.0),
                     margin=dict(l=85, r=65, t=75, b=55),
                 )
                 st.plotly_chart(fig3, use_container_width=True, config=make_chart_config("OMPF_Grant_History"))
@@ -729,7 +873,7 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
             if not dep_df.empty:
                 dep_df["OMPF Share (%)"] = dep_df["ompf_dependency"] * 100
                 fig4 = px.line(dep_df, x="year", y="OMPF Share (%)", 
-                               title="OMPF Share of Total Revenue",
+                               title="OMPF Share of Total Revenue (FIR)",
                                color_discrete_sequence=["#D32F2F"])
                 fig4.update_layout(
                     yaxis_title="OMPF Share of Total Revenue (%)", 
@@ -742,7 +886,7 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
         st.markdown("#### 💰 OMPF Scenario Comparison")
         
         scenario_data = pd.DataFrame([
-            {"Scenario": f"Current ({latest_year})", "OMPF Amount": ompf_grant},
+            {"Scenario": f"Current ({ompf_source_tag})", "OMPF Amount": ompf_grant},
             {"Scenario": "$1B (Current Formula)", "OMPF Amount": scenario_grant_unfettered},
             {"Scenario": "$1B (Rural-Only Gate)", "OMPF Amount": scenario_grant_gated},
         ])
@@ -767,7 +911,7 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
         st.plotly_chart(fig5, use_container_width=True, config=make_chart_config("OMPF_Scenario_Comparison"))
 
         st.markdown(f"""
-        **Key Insight:** Under OFA's proposed gated model, the **\\${URBAN_LEAKAGE_OMPF:,.0f}** currently flowing to 73 urban centres
+        **Key Insight:** Under OFA's proposed gated model, the **\\${URBAN_LEAKAGE_OMPF:,.0f}** currently flowing to {FILTERED_URBAN_WITH_GRANT_COUNT} urban municipalities ({FILTERED_URBAN_COUNT} filtered out in total)
         would be redirected to qualifying rural and northern municipalities. {'This municipality benefits from that redistribution.' if muni_eligible else 'This municipality would no longer qualify for core OMPF grants.'}
         """)
 
@@ -789,18 +933,18 @@ with st.expander("🔍 Rural Eligibility Gate Details", expanded=False):
     gate_data = pd.DataFrame([
         {"Gate": "🏔️ Northern Ontario", "Value": muni_region if muni_region else "N/A", "Threshold": "Northeast or Northwest", "Pass": "✅" if muni_region in ["Northeast", "Northwest"] else "❌"},
         {"Gate": "🏘️ RSCM", "Value": f"{muni_rscm:.1%}", "Threshold": "≥ 25%", "Pass": "✅" if muni_rscm >= 0.25 else "❌"},
-        {"Gate": "🌾 FAM", "Value": f"{muni_fam:.1%}", "Threshold": "> 5%", "Pass": "✅" if muni_fam > 0.05 else "❌"},
+        {"Gate": "🌾 FAM", "Value": fam_display_str, "Threshold": "> 5%", "Pass": "✅" if muni_fam > 0.05 else "❌"},
     ])
     st.dataframe(gate_data, hide_index=True, use_container_width=True)
     
     if muni_eligible:
         st.success(f"**Result:** {selected_name} **passes** the eligibility gate and would continue receiving OMPF funding under the proposed reform.")
     else:
-        st.error(f"**Result:** {selected_name} **fails** all three gates and would be classified as urban, losing access to core OMPF grants.")
+        st.error(f"**Result:** {selected_name} **fails** all three gates based on published MoF metrics and would be classified as urban, losing access to core OMPF grants.")
 
     # Summary stats
     st.markdown("---")
-    st.markdown("#### Province-Wide Impact Summary")
+    st.markdown("#### Province-Wide Impact Summary (2026 MoF OMPF Baseline)")
     
     # Count eligible vs filtered
     eligible_count = sum(1 for _, r in latest_ompf_df.iterrows() if is_eligible(r["fir_code"]))
@@ -809,6 +953,6 @@ with st.expander("🔍 Rural Eligibility Gate Details", expanded=False):
     m1, m2, m3 = st.columns(3)
     m1.metric("Eligible Municipalities", eligible_count)
     m2.metric("Filtered Out (Urban)", filtered_count)
-    m3.metric("Urban Leakage", f"${URBAN_LEAKAGE_OMPF:,.0f}")
+    m3.metric(f"Urban Leakage ({ompf_source_tag})", f"${URBAN_LEAKAGE_OMPF:,.0f}")
 
 global_footer()

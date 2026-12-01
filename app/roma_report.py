@@ -110,7 +110,7 @@ class ROMABriefingPDF(FPDF):
         self.cell(
             0,
             6,
-            f"Page {self.page_no()}/{{nb}}  |  OFA Farm Finance & Policy Research  |  Data Source: MMAH FIR 2010-2024 & MOF OMPF Guidelines",
+            f"Page {self.page_no()}/{{nb}}  |  OFA Farm Finance & Policy Research  |  Data Sources: MMAH FIR (2010-2024) & Official 2026 MoF OMPF ($600M)",
             align="C",
         )
 
@@ -260,8 +260,12 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_text_color(*OFA_DARK_GREEN)
     pdf.cell(178, 4.2, "EXECUTIVE SUMMARY - FISCAL BOTTOM LINE FOR COUNCIL")
 
-    net_pos = data.get("net_position", 0.0)
-    add_gated = data.get("additional_ompf_gated", 0.0)
+    net_pos = float(data.get("net_position", 0.0) or 0.0)
+    if abs(net_pos) < 0.5:
+        net_pos = 0.0
+    add_gated = float(data.get("additional_ompf_gated", 0.0) or 0.0)
+    if abs(add_gated) < 0.5:
+        add_gated = 0.0
     redist = data.get("redistribution_amount", 0.0)
     muni_eligible = data.get("muni_eligible", True)
     is_below = data.get("is_below_or_equal", False)
@@ -301,7 +305,9 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     # -------------------------------------------------------------------------
     cur_ratio = data.get("current_ratio", 0.0)
     hh_month = data.get("res_increase_month", 0.0)
-    unfettered_add = data.get("additional_ompf_unfettered", 0.0)
+    unfettered_add = float(data.get("additional_ompf_unfettered", 0.0) or 0.0)
+    if abs(unfettered_add) < 0.5:
+        unfettered_add = 0.0
     bonus = data.get("bonus_gated", 0.0)
 
     card_y = 62
@@ -320,8 +326,10 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     )
 
     # Card 2: Restored OMPF ($1B Status Quo)
+    ompf_tag = _clean_str(data.get("ompf_source_tag", "2026 MoF"))
+    leakage_val = data.get("urban_leakage", 0.0)
     val_c2 = f"+${unfettered_add:,.0f}"
-    sub_c2 = f"Current Grant: ${data.get('ompf_grant', 0.0):,.0f}"
+    sub_c2 = f"{ompf_tag} Grant: ${data.get('ompf_grant', 0.0):,.0f}"
     cap_c2 = "Proportional $1B scale-up"
     pdf.draw_kpi_card(
         76, card_y, card_w, card_h,
@@ -333,7 +341,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     # Card 3: Rural-Targeted Model (Gated)
     val_c3 = f"+${add_gated:,.0f}" if muni_eligible else "$0 (Filtered)"
     sub_c3 = f"Rural Bonus: +${bonus:,.0f}" if muni_eligible else "Urban Leakage Reform"
-    cap_c3 = "Redirects $100M+ from urban"
+    cap_c3 = f"Redirects ${leakage_val/1e6:,.1f}M urban leakage"
     pdf.draw_kpi_card(
         140, card_y, card_w, card_h,
         "3. Rural-Gated Model",
@@ -361,10 +369,12 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
 
     rscm = data.get("muni_rscm", 0.0)
     fam = data.get("muni_fam", 0.0)
+    fam_is_na = data.get("muni_fam_is_na", False)
     region = data.get("muni_region", "")
     is_northern = region in ["Northeast", "Northwest"]
     pass_rscm = rscm >= 0.25
     pass_fam = fam > 0.05
+    fam_val_txt = "N/A (MoF RSCM < 25%)" if (fam_is_na and rscm < 0.25) else f"{fam:.1%}"
 
     tbl1_y = sec1_y + 11
     col_w1 = [48, 50, 52, 36]
@@ -383,7 +393,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     rows1 = [
         ("Northern Ontario", "Northeast or Northwest District", region or "Southern Ontario", "PASS" if is_northern else "NOT MET", is_northern),
         ("Rural & Small Community (RSCM)", "RSCM >= 25.0%", f"{rscm:.1%}", "PASS" if pass_rscm else "NOT MET", pass_rscm),
-        ("Farm Area Measure (FAM)", "FAM > 5.0%", f"{fam:.1%}", "PASS" if pass_fam else "NOT MET", pass_fam),
+        ("Farm Area Measure (FAM)", "FAM > 5.0%", fam_val_txt, "PASS" if pass_fam else "NOT MET", pass_fam),
     ]
 
     curr_y = tbl1_y + 6.5
@@ -439,12 +449,23 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     for w, h in zip(col_w2, headers2):
         pdf.cell(w, 6.5, h, border=1, fill=True, align="C")
 
+    def _fmt_signed(v: float) -> str:
+        val = float(v or 0.0)
+        if abs(val) < 0.5:
+            return "$0"
+        return f"+${val:,.0f}" if val > 0 else f"-${abs(val):,.0f}"
+
+    farm_ctx = (
+        f"Ratio drops from {cur_ratio:.4f} to 0.1500"
+        if redist > 0
+        else (f"Already at {cur_ratio:.4f} (<= 0.1500)" if is_below else "No taxable farmland class")
+    )
     shift_rows = [
-        ("Residential", f"+${res_imp:,.0f}", f"+${hh_month:,.2f}/month per home" if hh_month > 0 else "Minimal", f"{(res_imp/redist*100):.1f}%" if redist > 0 else "0%"),
-        ("Commercial", f"+${com_imp:,.0f}", "Commercial rate adjustment", f"{(com_imp/redist*100):.1f}%" if redist > 0 else "0%"),
-        ("Industrial", f"+${ind_imp:,.0f}", "Industrial rate adjustment", f"{(ind_imp/redist*100):.1f}%" if redist > 0 else "0%"),
-        ("All Other Classes", f"+${oth_imp:,.0f}", "Pipelines, managed forest, etc.", f"{(oth_imp/redist*100):.1f}%" if redist > 0 else "0%"),
-        ("Farmland Class (Relief)", f"-${redist:,.0f}", f"Ratio drops from {cur_ratio:.4f} to 0.1500", "100.0% Farm Relief"),
+        ("Residential", _fmt_signed(res_imp), f"+${hh_month:,.2f}/month per home" if hh_month > 0 else "Minimal", f"{(res_imp/redist*100):.1f}%" if redist > 0 else "0%"),
+        ("Commercial", _fmt_signed(com_imp), "Commercial rate adjustment", f"{(com_imp/redist*100):.1f}%" if redist > 0 else "0%"),
+        ("Industrial", _fmt_signed(ind_imp), "Industrial rate adjustment", f"{(ind_imp/redist*100):.1f}%" if redist > 0 else "0%"),
+        ("All Other Classes", _fmt_signed(oth_imp), "Pipelines, managed forest, etc.", f"{(oth_imp/redist*100):.1f}%" if redist > 0 else "0%"),
+        ("Farmland Class (Relief)", f"-${redist:,.0f}" if redist > 0 else "$0", farm_ctx, "100.0% Farm Relief" if redist > 0 else "0%"),
     ]
 
     curr_y2 = tbl2_y + 6.5
@@ -482,12 +503,40 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_text_color(*OFA_DARK_GREEN)
     pdf.cell(176, 4.5, "KEY TAKEAWAY FOR COUNCIL & STAFF DELIBERATIONS")
 
-    takeaway_p1 = (
-        f"Lowering the farm tax ratio to 0.15 provides critical fairness to agricultural producers following "
-        f"significant farmland assessment appreciation. For {muni_name}, the revenue-neutral redistribution "
-        f"amounts to ${hh_month:,.2f}/month per average household. When combined with restored provincial OMPF transfers "
-        f"(+${add_gated:,.0f}/year), council achieves a net fiscal improvement without compromising infrastructure investments."
-    )
+    if is_below and muni_eligible:
+        takeaway_p1 = (
+            f"{muni_name} already meets OFA's 0.15 farmland tax ratio benchmark (current ratio: {cur_ratio:.4f}). "
+            f"Under OFA's proposed $1.0B Rural-Targeted OMPF model, council gains +${add_gated:,.0f}/year in additional "
+            f"unconditional provincial funding to strengthen rural roads, bridges, and core municipal services."
+        )
+    elif is_below and not muni_eligible:
+        takeaway_p1 = (
+            f"{muni_name} already meets OFA's 0.15 farmland tax ratio benchmark (current ratio: {cur_ratio:.4f}). "
+            f"Under OFA's Rural-Targeted OMPF reform, core provincial grants are concentrated on rural and northern "
+            f"municipalities with smaller residential and commercial assessment bases."
+        )
+    elif muni_eligible and net_pos >= 0:
+        takeaway_p1 = (
+            f"Lowering the farm tax ratio to 0.15 provides critical fairness to agricultural producers following "
+            f"significant farmland assessment appreciation. For {muni_name}, the revenue-neutral redistribution "
+            f"amounts to ${hh_month:,.2f}/month per average household. Combined with restored provincial OMPF transfers "
+            f"(+${add_gated:,.0f}/year), council achieves a net fiscal improvement (+${net_pos:,.0f}/year) for local priorities."
+        )
+    elif muni_eligible:
+        cov_p1 = (add_gated / redist) * 100 if redist > 0 else 0
+        takeaway_p1 = (
+            f"Lowering the farm tax ratio to 0.15 provides critical fairness to agricultural producers following "
+            f"significant farmland assessment appreciation. For {muni_name}, the revenue-neutral redistribution "
+            f"amounts to ${hh_month:,.2f}/month per average household. Proportional $1.0B rural OMPF scaling adds "
+            f"+${add_gated:,.0f}/year ({cov_p1:.0f}% coverage), with the remainder addressable via targeted Rural Communities Grants."
+        )
+    else:
+        takeaway_p1 = (
+            f"Lowering the farm tax ratio to 0.15 provides critical fairness to agricultural producers following "
+            f"significant farmland assessment appreciation. Across {muni_name}'s broader assessment base, the revenue-neutral "
+            f"redistribution amounts to ${hh_month:,.2f}/month per average household, while OFA's Rural-Targeted OMPF model "
+            f"focuses core unconditional transfers on qualifying rural and northern municipalities."
+        )
     pdf.set_xy(18, bot1_y + 8)
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(*TEXT_DARK)
@@ -514,6 +563,10 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     unfet_grant = data.get("scenario_grant_unfettered", 0.0)
     gated_grant = data.get("scenario_grant_gated", 0.0)
     leakage = data.get("urban_leakage", 0.0)
+    tot_cur_ompf = data.get("total_current_ompf", 597_551_660.0)
+    urb_cnt = data.get("filtered_urban_with_grant_count", 30)
+    ompf_yr = data.get("ompf_data_year", 2026)
+    pool_cur_txt = f"$600M (${tot_cur_ompf/1e6:,.1f}M LT/ST)" if ompf_yr == 2026 else f"${tot_cur_ompf/1e6:,.1f} Million"
 
     tbl_scen_y = p2_y1 + 12
     p2_cols = [56, 42, 44, 44]
@@ -526,10 +579,12 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     for w, h in zip(p2_cols, ["Funding Model Scenario", "Province-Wide Pool", f"{muni_name} Grant", "Net Change vs Current"]):
         pdf.cell(w, 6.8, h, border=1, fill=True, align="C")
 
+    unfet_chg_txt = f"+${unfettered_add:,.0f}/year" if unfettered_add >= 0 else f"-${abs(unfettered_add):,.0f}/year"
+    gated_chg_txt = f"+${add_gated:,.0f}/year" if add_gated >= 0 else f"-${abs(add_gated):,.0f}/year"
     scen_rows = [
-        ("Current Allocation (Status Quo)", "$497 Million", f"${cur_ompf:,.0f}", "$0 (Baseline)"),
-        ("Scenario A: $1B Restored (Current Formula)", "$1.0 Billion", f"${unfet_grant:,.0f}", f"+${unfettered_add:,.0f}/year"),
-        ("Scenario B: $1B Restored (Rural-Only Gate)", "$1.0 Billion (Rural-Gated)", f"${gated_grant:,.0f}", f"+${add_gated:,.0f}/year"),
+        (f"Current {ompf_yr} Allocation (Status Quo)", pool_cur_txt, f"${cur_ompf:,.0f}", "$0 (Baseline)"),
+        ("Scenario A: $1B Restored (Current Formula)", "$1.0 Billion", f"${unfet_grant:,.0f}", unfet_chg_txt),
+        ("Scenario B: $1B Restored (Rural-Only Gate)", "$1.0 Billion (Rural-Gated)", f"${gated_grant:,.0f}", gated_chg_txt),
     ]
 
     curr_scen_y = tbl_scen_y + 6.8
@@ -554,7 +609,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.cell(
         186,
         4.5,
-        f"*Rural-Only Gate redirects approx. ${leakage:,.0f} from 73 urban centres into rural and northern municipal grants.",
+        f"*Rural-Only Gate redirects ${leakage:,.0f} ({ompf_yr} MoF) from {urb_cnt} urban municipalities into qualifying rural and northern grants.",
     )
 
     # -------------------------------------------------------------------------
@@ -630,6 +685,23 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_text_color(*OFA_DARK_GREEN)
     pdf.cell(176, 4.5, "STRATEGIC POLICY ADVOCACY TAKEAWAYS FOR MUNICIPAL COUNCILS")
 
+    if muni_eligible and net_pos >= 0:
+        synergy_desc = (
+            f"By pairing farm tax fairness with provincial OMPF restoration, rural councils gain +${add_gated:,.0f}/year in provincial transfers. "
+            f"This more than covers the local farm tax shift, leaving {muni_name} in a net-positive fiscal position (+${net_pos:,.0f}/year)."
+        )
+    elif muni_eligible:
+        cov_pct = (add_gated / redist) * 100 if redist > 0 else 0
+        synergy_desc = (
+            f"By pairing farm tax fairness with provincial OMPF restoration, {muni_name} gains +${add_gated:,.0f}/year in new transfers "
+            f"(covering {cov_pct:.0f}% of the local farm tax shift under proportional scaling, before targeted Rural Communities Grant enhancements)."
+        )
+    else:
+        synergy_desc = (
+            f"Restoring OMPF to $1.0B and targeting core grants to rural and northern municipalities protects working farmland while keeping "
+            f"local farm tax relief affordable across Ontario's broader residential and commercial assessment base."
+        )
+
     points = [
         (
             "1. Farm Tax Equity & Agricultural Viability:",
@@ -641,7 +713,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
         ),
         (
             "3. The Revenue-Positive Policy Synergy:",
-            f"By pairing farm tax fairness with provincial OMPF restoration, rural councils gain +${add_gated:,.0f}/year in provincial transfers. This more than covers the local farm tax shift, leaving {muni_name} in a net-positive fiscal position."
+            synergy_desc
         )
     ]
 
@@ -678,7 +750,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_text_color(*TEXT_DARK)
     contact_txt = (
         "Contact: Ben Le Fort, Senior Policy & Farm Finance Analyst  |  Email: policy@ofa.on.ca  |  Web: ofa.on.ca\n"
-        "ROMA 2027 Conference Booth  |  Data Sources: MMAH FIR Schedules 10 & 22 (2010-2024), MPAC, MOF OMPF Allocation Guidelines."
+        "ROMA 2027 Conference Booth  |  Data Sources: MMAH FIR Schedules 10 & 22 (2010-2024), MPAC, Official 2026 MoF OMPF Allocations ($600M)."
     )
     pdf.multi_cell(178, 3.8, _clean_str(contact_txt))
 
