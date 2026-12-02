@@ -95,6 +95,22 @@ def fmt_signed_md(val: float) -> str:
     return f"+\\${v:,.0f}" if v > 0 else f"-\\${abs(v):,.0f}"
 
 
+def fmt_signed_dollar(val: float) -> str:
+    """Format signed currency cleanly for dataframe tables (+$1,234 / -$1,234 / $0; never $+ or $-0)."""
+    v = float(val or 0.0)
+    if abs(v) < 0.5:
+        return "$0"
+    return f"+${v:,.0f}" if v > 0 else f"-${abs(v):,.0f}"
+
+
+def fmt_hh_month_md(val: float) -> str:
+    """Format monthly household impact cleanly for Streamlit markdown (handles sub-cent shifts)."""
+    v = float(val or 0.0)
+    if 0.0 < v < 0.005:
+        return "<\\$0.01/mo"
+    return f"\\${v:,.2f}/mo"
+
+
 def fmt_dollar_axis(val: float) -> str:
     """Clean direct label without trailing .0 on whole numbers."""
     v = float(val or 0.0)
@@ -122,6 +138,7 @@ st.set_page_config(
 inject_theme_css()
 
 # OFA Brand Identity (2025-26) styling: Pickled Bluewood, Crimson, Champagne, Arial
+# Explicit contrast pairing guarantees readability across both light theme and manual dark overrides.
 st.markdown(f"""
 <style>
     header[data-testid="stHeader"] {{display: none;}}
@@ -130,9 +147,33 @@ st.markdown(f"""
     [data-testid="stSidebar"] {{
         background: linear-gradient(180deg, #F8F5F1 0%, {OFA_CHAMPAGNE} 100%);
         border-right: 1px solid #DFD7CE;
+        color: {OFA_TEXT_DARK};
     }}
-    .stApp h1, .stApp h2 {{color: {OFA_BLUEWOOD} !important; font-family: Arial, Helvetica, sans-serif;}}
-    .stApp h3 {{color: {OFA_BLUEWOOD} !important; font-family: Arial, Helvetica, sans-serif;}}
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stMetricValue"],
+    [data-testid="stSidebar"] [data-testid="stMetricLabel"] {{
+        color: {OFA_TEXT_DARK} !important;
+    }}
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3 {{
+        color: {OFA_BLUEWOOD} !important;
+        font-family: Arial, Helvetica, sans-serif;
+    }}
+    .stApp h1, .stApp h2, .stApp h3 {{
+        color: {OFA_BLUEWOOD};
+        font-family: Arial, Helvetica, sans-serif;
+    }}
+    @media (prefers-color-scheme: dark) {{
+        [data-testid="stAppViewContainer"][style*="rgb(14, 17, 23)"] h1,
+        [data-testid="stAppViewContainer"][style*="rgb(14, 17, 23)"] h2,
+        [data-testid="stAppViewContainer"][style*="rgb(14, 17, 23)"] h3 {{
+            color: #E2E8F0;
+        }}
+    }}
     .ofa-bridge-strip {{
         display: flex;
         flex-wrap: wrap;
@@ -377,8 +418,9 @@ with st.sidebar:
             with open(logo_path, "rb") as f:
                 b64_logo = base64.b64encode(f.read()).decode("utf-8")
             st.markdown(
-                f'<div style="text-align: center; margin-bottom: 1rem;">'
-                f'<img src="data:image/png;base64,{b64_logo}" width="150" alt="OFA Logo">'
+                f'<div style="text-align: center; margin-bottom: 1rem; background: #FFFFFF; '
+                f'padding: 10px 14px; border-radius: 8px; border: 1px solid #E5DDD4;">'
+                f'<img src="data:image/png;base64,{b64_logo}" width="145" alt="OFA Logo">'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -491,7 +533,7 @@ else:
         f"🚫 **{selected_name}** would NOT qualify under OFA's Rural-Targeted OMPF Guidelines based on published MoF data "
         f"(RSCM: {muni_rscm:.1%} | FAM: {fam_display_str} | Region: {muni_region or 'N/A'})"
     )
-    if muni_fam_is_na and muni_rscm >= 0.05 and safe_float(latest_row.get("farmland_cva")) >= 50_000_000 and muni_type.lower() != "city":
+    if muni_fam_is_na and muni_rscm >= 0.05 and safe_float(mod_row.get("farmland_cva")) >= 50_000_000 and muni_type.lower() != "city":
         st.info(
             "ℹ️ **Note on Farm Area Measure (FAM):** The Ministry of Finance only publishes FAM values for municipalities with RSCM ≥ 25%. "
             "Under OFA's 3-Gate model (Northern OR RSCM ≥ 25% OR FAM > 5%), agricultural municipalities with substantial active farmland "
@@ -518,10 +560,14 @@ if HAS_PYDECK and boundaries is not None:
         map_geo["county_name"] = map_geo["sgc_code"].map(lambda c: county_lookup.get(c, ""))
         map_geo["muni_type"] = map_geo["sgc_code"].map(lambda c: csd_type_lookup.get(c, ""))
 
+        def _row_is_eligible(row) -> bool:
+            val = row.get("is_eligible")
+            return bool(val) if pd.notna(val) else False
+
         def get_color(row):
             if row["sgc_code"] == selected_sgc:
                 return [215, 24, 42, 235]     # OFA Crimson - Selected Municipality
-            elif row.get("is_eligible") is True:
+            elif _row_is_eligible(row):
                 return [51, 75, 88, 120]      # OFA Pickled Bluewood tint - Eligible Rural/Northern
             elif pd.notna(row.get("farmland_tax_ratio")) and row.get("farmland_tax_ratio", 0) > 0:
                 return [236, 168, 66, 140]    # OFA Tulip Tree tint - Filtered Urban w/ Farmland
@@ -536,7 +582,7 @@ if HAS_PYDECK and boundaries is not None:
         def get_status_label(row):
             if row["sgc_code"] == selected_sgc:
                 return "Selected Municipality"
-            elif row.get("is_eligible") is True:
+            elif _row_is_eligible(row):
                 return "Eligible (Rural / Northern)"
             elif pd.notna(row.get("farmland_tax_ratio")) and row.get("farmland_tax_ratio", 0) > 0:
                 return "Filtered Out (Urban)"
@@ -553,8 +599,8 @@ if HAS_PYDECK and boundaries is not None:
 
         selected_feature = export_geo[export_geo["sgc_code"] == selected_sgc]
         if map_view == "Local / County Focus" and not selected_feature.empty:
-            centroid = selected_feature.geometry.centroid.iloc[0]
-            lat, lon = centroid.y, centroid.x
+            proj_centroid = selected_feature.geometry.to_crs(epsg=3347).centroid.to_crs(epsg=4326).iloc[0]
+            lat, lon = proj_centroid.y, proj_centroid.x
             zoom_val = 8.8
         else:
             lat, lon = 44.5, -79.5
@@ -578,7 +624,13 @@ if HAS_PYDECK and boundaries is not None:
             "html": "<b>{display_name}</b><br/>Classification: {muni_type}<br/>County: {county_name}<br/>Status: <b>{status_label}</b>",
             "style": {"backgroundColor": OFA_BLUEWOOD, "color": "white", "font-family": "Arial, sans-serif", "font-size": "12px"},
         }
-        deck = pdk.Deck(layers=[layer], initial_view_state=view_state, tooltip=tooltip, map_style="mapbox://styles/mapbox/light-v11")
+        deck = pdk.Deck(
+            layers=[layer],
+            initial_view_state=view_state,
+            tooltip=tooltip,
+            map_provider="carto",
+            map_style="light",
+        )
         st.pydeck_chart(deck, height=360)
         st.caption("🔴 Selected Municipality  ·  🔷 Eligible (Rural / Northern)  ·  🟡 Filtered Out (Urban w/ Farmland)  ·  ⬜ Other / No Data")
         if map_view == "Local / County Focus":
@@ -646,7 +698,7 @@ with col1:
     else:
         st.metric("Farm Tax Relief (0.15)", f"${redistribution_amount:,.0f}")
         if res and res.res_increase_per_household_month:
-            st.caption(f"Pre-OMPF home impact: **\\${res.res_increase_per_household_month:,.2f}/mo** · Current: {current_ratio:.4f} ({tax_data_year} FIR)")
+            st.caption(f"Pre-OMPF home impact: **{fmt_hh_month_md(res.res_increase_per_household_month)}** · Current: {current_ratio:.4f} ({tax_data_year} FIR)")
         else:
             st.caption(f"Current ratio: **{current_ratio:.4f}** ({tax_data_year} FIR)")
         if tax_data_year != latest_year:
@@ -661,26 +713,29 @@ with col2:
 with col3:
     st.markdown("#### 🛡️ 3. \\$1.0B Rural Gate")
     if muni_eligible:
+        delta_gated = f"+${bonus_gated:,.0f} vs current formula" if abs(bonus_gated) >= 0.5 else None
         st.metric(
             "Additional OMPF (Gated)",
             f"${additional_ompf_gated:,.0f}",
-            delta=f"+${bonus_gated:,.0f} vs current formula",
+            delta=delta_gated,
         )
         st.caption(
             f"Scenario: **\\${scenario_grant_gated:,.0f}** · Redirects \\${URBAN_LEAKAGE_OMPF/1e6:,.1f}M from {FILTERED_URBAN_WITH_GRANT_COUNT} urban centres."
         )
     else:
-        st.metric("OMPF (Rural Gate)", "$0", delta=f"-${ompf_grant:,.0f}")
+        delta_urb = f"-${ompf_grant:,.0f}" if ompf_grant >= 0.5 else None
+        st.metric("OMPF (Rural Gate)", "$0", delta=delta_urb)
         st.caption("Does not meet Northern, RSCM ≥ 25%, or FAM > 5% gates.")
 
 with col4:
     st.markdown("#### 🎯 4. \\$1.0B + 50% RCG (OFA Ask)")
     if muni_eligible:
-        delta_txt = (
-            f"+${bonus_rcg50_vs_gated:,.0f} vs rural gate"
-            if bonus_rcg50_vs_gated >= 0
-            else f"-${abs(bonus_rcg50_vs_gated):,.0f} vs rural gate"
-        )
+        if abs(bonus_rcg50_vs_gated) < 0.5:
+            delta_txt = None
+        elif bonus_rcg50_vs_gated > 0:
+            delta_txt = f"+${bonus_rcg50_vs_gated:,.0f} vs rural gate"
+        else:
+            delta_txt = f"-${abs(bonus_rcg50_vs_gated):,.0f} vs rural gate"
         st.metric(
             "Additional OMPF (50% RCG)",
             f"${additional_ompf_rcg50:,.0f}",
@@ -690,11 +745,18 @@ with col4:
             f"Scenario: **\\${scenario_grant_rcg50:,.0f}** · 50% RCG (\\$500M) + Broadened FAM (50%+)."
         )
     else:
-        st.metric("OMPF (50% RCG Ask)", "$0", delta=f"-${ompf_grant:,.0f}")
+        delta_urb4 = f"-${ompf_grant:,.0f}" if ompf_grant >= 0.5 else None
+        st.metric("OMPF (50% RCG Ask)", "$0", delta=delta_urb4)
         st.caption("Core OMPF reserved strictly for rural & northern Ontario.")
 
 # --- Bottom Line Callout (OFA Full 2027 Ask: 0.15 Ratio + $1.0B Rural-Targeted + 50% RCG) ---
-if muni_eligible and redistribution_amount > 0:
+if muni_eligible and ompf_grant <= 0.0 and scenario_grant_rcg50 <= 0.0:
+    st.info(
+        f"💡 **Bottom Line for {selected_name} (OFA 2027 Ask — \\$1.0B + 50% RCG):** "
+        f"{selected_name} qualifies under OFA's Northern Ontario gate and currently has a \\$0 baseline on the standard "
+        f"{ompf_source_tag} OMPF schedule (receiving provincial unconditional support outside the standard OMPF formula)."
+    )
+elif muni_eligible and redistribution_amount > 0:
     if net_position_rcg50 >= 0:
         extra_note = ""
         if net_position_gated < 0:
@@ -732,8 +794,8 @@ elif muni_eligible and is_below_or_equal:
 elif muni_eligible:
     st.success(
         f"💡 **Bottom Line for {selected_name} (OFA 2027 Ask — \\$1.0B + 50% RCG):** "
-        f"Your municipality receives **\\${additional_ompf_rcg50:,.0f}/year** in additional unconditional OMPF funding "
-        f"(total OMPF: **\\${scenario_grant_rcg50:,.0f}/year**)."
+        f"{selected_name} has no taxable farmland class (\\$0 farm tax shift) and receives **+\\${additional_ompf_rcg50:,.0f}/year** "
+        f"in additional unconditional OMPF funding (total OMPF: **\\${scenario_grant_rcg50:,.0f}/year**)."
     )
 
 # --- Section 2.5: ROMA 2027 Conference Action Center ---
@@ -788,6 +850,7 @@ report_payload = {
     "res_increase_month": res.res_increase_per_household_month if res else 0.0,
     "res_increase_year": res.res_increase_per_household if res else 0.0,
     "ompf_grant": ompf_grant,
+    "ompf_2025": float(mod_row["ompf_2025"]),
     "scenario_grant_unfettered": scenario_grant_unfettered,
     "additional_ompf_unfettered": additional_ompf_unfettered,
     "scenario_grant_gated": scenario_grant_gated,
@@ -807,6 +870,11 @@ report_payload = {
     "rcg50_non_rcg_grant": rcg50_non_rcg_grant,
     "rcg50_full_cov_pct": prov_metrics["rcg50_full_cov_pct"],
     "north_new_rcg50": prov_metrics["north_new_rcg50"],
+    "north_lift_pct": prov_metrics["north_lift_pct"],
+    "non_rcg_lift_pct": prov_metrics["non_rcg_lift_pct"],
+    "total_relief_all": prov_metrics["total_relief_all"],
+    "total_relief_elig": prov_metrics["total_relief_elig"],
+    "new_rural_ompf_total": prov_metrics["new_rural_ompf_total"],
     "urban_leakage": URBAN_LEAKAGE_OMPF,
     "class_breakdown": class_breakdown_dict,
     "historical_trends": historical_records,
@@ -899,7 +967,7 @@ with action_col2:
                 st.markdown(
                     f"""
                     <div style="margin-top: 8px;">
-                        <a href="{mailto_link}" target="_blank" style="display: inline-block; padding: 7px 16px; background-color: {OFA_BLUEWOOD}; color: white; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 13px;">
+                        <a href="{mailto_link}" target="_blank" style="display: inline-block; padding: 7px 16px; background-color: {OFA_BLUEWOOD}; color: white !important; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 13px;">
                             ✉️ Click to Open Pre-Filled Draft in Outlook / Mail Client
                         </a>
                     </div>
@@ -1079,7 +1147,7 @@ with st.expander("📉 OMPF Funding & 50% Rural Communities Grant Details", expa
         ])
 
         bar_colors = [OFA_SLATE_MUTED, OFA_SLATE_LIGHT, OFA_BLUEWOOD, OFA_CRIMSON]
-        max_bar = max(float(scenario_data["OMPF Amount"].max()), 1.0)
+        max_bar = float(scenario_data["OMPF Amount"].max())
         fig5 = go.Figure(data=[
             go.Bar(
                 x=scenario_data["Scenario"],
@@ -1091,39 +1159,44 @@ with st.expander("📉 OMPF Funding & 50% Rural Communities Grant Details", expa
                 textfont=dict(size=12, color=OFA_TEXT_DARK, family="Arial, Helvetica, sans-serif"),
             )
         ])
+        if muni_eligible and scenario_grant_rcg50 > 0:
+            fig5_title = f"50% Rural Communities Grant Delivers {fmt_dollar_axis(scenario_grant_rcg50)} Annually to {selected_name}"
+        elif muni_eligible:
+            fig5_title = f"{selected_name} Receives Unconditional Provincial Support Outside the Standard OMPF Formula"
+        else:
+            fig5_title = "Rural-Targeted OMPF Redirects Urban Grants Strictly to Rural & Northern Communities"
         apply_ofa_chart_layout(
             fig5,
-            title=f"50% Rural Communities Grant Delivers {fmt_dollar_axis(scenario_grant_rcg50)} Annually to {selected_name}"
-            if muni_eligible
-            else f"Rural-Targeted OMPF Redirects Urban Grants Strictly to Rural & Northern Communities",
+            title=fig5_title,
             yaxis_title="Annual OMPF Allocation ($)",
-            yaxis_tickformat="$,.0f",
-            yaxis_range=[0, max_bar * 1.18],
             showlegend=False,
             height=410,
             margin=dict(l=85, r=45, t=70, b=50),
         )
+        if max_bar > 0:
+            fig5.update_yaxes(tickformat="$,.0f", range=[0, max_bar * 1.18])
+        else:
+            fig5.update_yaxes(range=[0, 100_000], tickvals=[0], ticktext=["$0"])
         st.plotly_chart(fig5, use_container_width=True, config=make_chart_config("OMPF_Scenario_Comparison"))
 
         # Compact Net-Score Bridge (eliminates mental math between New OMPF and Farm Tax Shift)
-        if muni_eligible:
+        if muni_eligible and (ompf_grant > 0 or scenario_grant_rcg50 > 0 or redistribution_amount > 0):
             net_color = "#1B5E20" if net_position_rcg50 >= 0 else OFA_CRIMSON
-            net_sign = "+" if net_position_rcg50 >= 0 else "-"
             net_label = "Net Annual Fiscal Surplus" if net_position_rcg50 >= 0 else "Remaining Annual Gap"
             st.markdown(
                 f"""
                 <div class="ofa-bridge-strip">
                     <div class="ofa-bridge-item">
                         <div class="ofa-bridge-label">New OMPF ($1.0B + 50% RCG)</div>
-                        <div class="ofa-bridge-val">+${additional_ompf_rcg50:,.0f} / yr</div>
+                        <div class="ofa-bridge-val">{fmt_signed_dollar(additional_ompf_rcg50)} / yr</div>
                     </div>
                     <div class="ofa-bridge-item">
                         <div class="ofa-bridge-label">0.15 Farm Tax Relief</div>
-                        <div class="ofa-bridge-val">-${redistribution_amount:,.0f} / yr</div>
+                        <div class="ofa-bridge-val">{fmt_signed_dollar(-redistribution_amount)} / yr</div>
                     </div>
                     <div class="ofa-bridge-item">
                         <div class="ofa-bridge-label">{net_label}</div>
-                        <div class="ofa-bridge-val" style="color: {net_color};">{net_sign}${abs(net_position_rcg50):,.0f} / yr</div>
+                        <div class="ofa-bridge-val" style="color: {net_color};">{fmt_signed_dollar(net_position_rcg50)} / yr</div>
                     </div>
                 </div>
                 """,
@@ -1185,7 +1258,7 @@ with st.expander("📉 OMPF Funding & 50% Rural Communities Grant Details", expa
             comp_df.style.format({
                 f"{ompf_source_tag} Est.": "${:,.0f}",
                 "$1.0B + 50% RCG": "${:,.0f}",
-                "Annual Change": "${:+,.0f}",
+                "Annual Change": fmt_signed_dollar,
             }),
             hide_index=True,
             use_container_width=True,
@@ -1249,24 +1322,33 @@ with st.expander("🔍 Rural Eligibility Gate & Province-Wide 50% RCG Impact", e
         delta=f"+${prov_metrics['north_new_rcg50']/1e6:,.1f}M to North",
     )
 
-    disp_arch = arch_summary_df.copy()
+    disp_arch = arch_summary_df.rename(columns={
+        "Municipal Group": "Group",
+        "Municipalities": "Munis",
+        "Farm Tax Relief (0.15)": "0.15 Relief",
+        "New OMPF ($1B Rural Gate)": "New: Rural Gate",
+        "New OMPF ($1B + 50% RCG)": "New: 50% RCG",
+        "Total OMPF ($1B + 50% RCG)": "Total: 50% RCG",
+        "Shortfalls (Rural Gate)": "Gaps: Gate",
+        "Shortfalls (50% RCG)": "Gaps: 50% RCG",
+    }).copy()
     st.dataframe(
         disp_arch.style.format({
-            "Municipalities": "{:,d}",
+            "Munis": "{:,d}",
             "2026 OMPF": "${:,.0f}",
-            "Farm Tax Relief (0.15)": "${:,.0f}",
-            "New OMPF ($1B Rural Gate)": "+${:,.0f}",
-            "New OMPF ($1B + 50% RCG)": "+${:,.0f}",
-            "Total OMPF ($1B + 50% RCG)": "${:,.0f}",
-            "Shortfalls (Rural Gate)": "{:,d}",
-            "Shortfalls (50% RCG)": "{:,d}",
+            "0.15 Relief": "${:,.0f}",
+            "New: Rural Gate": fmt_signed_dollar,
+            "New: 50% RCG": fmt_signed_dollar,
+            "Total: 50% RCG": "${:,.0f}",
+            "Gaps: Gate": "{:,d}",
+            "Gaps: 50% RCG": "{:,d}",
         }),
         hide_index=True,
         use_container_width=True,
     )
     st.caption(
-        f"Exact pool conservation verified: \\$500.0M Rural Communities Grant (\\${prov_metrics['rcg50_base_total']/1e6:,.1f}M Base RCG + "
-        f"\\${prov_metrics['rcg50_fam_total']/1e6:,.1f}M Broadened FAM Enhancement) + \\$500.0M Non-RCG Core Pool = **\\$1.0 billion** across "
+        f"Exact pool conservation verified: \\$500M Rural Communities Grant (\\${prov_metrics['rcg50_base_total']/1e6:,.1f}M Base RCG + "
+        f"\\${prov_metrics['rcg50_fam_total']/1e6:,.1f}M Broadened FAM Enhancement) + \\$500M Non-RCG Core Pool = **\\$1.0 billion** across "
         f"{ELIGIBLE_MUNI_COUNT} eligible rural & northern municipalities. Full farm tax shift coverage rises from "
         f"{prov_metrics['gated_full_cov_n']}/{prov_metrics['n_shift_elig']} ({prov_metrics['gated_full_cov_pct']:.1f}%, \\${prov_metrics['gated_shortfall_gap']/1e6:,.1f}M gap) "
         f"to **{prov_metrics['rcg50_full_cov_n']}/{prov_metrics['n_shift_elig']} ({prov_metrics['rcg50_full_cov_pct']:.1f}%, \\${prov_metrics['rcg50_shortfall_gap']/1e6:,.1f}M gap; "

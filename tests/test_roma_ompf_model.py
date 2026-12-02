@@ -227,6 +227,34 @@ def test_fallback_without_mof_csv_and_empty_input(loaded_datasets):
     )
     assert empty_bundle.muni_table.empty
 
+    # Invalid policy parameter guards
+    with pytest.raises(ValueError):
+        build_ompf_scenario_model(
+            fir_df=empty_fir, rscm_lookup={}, fam_lookup={}, fam_na_lookup={}, region_lookup={},
+            rcg_share_target=1.25,
+        )
+    with pytest.raises(ValueError):
+        build_ompf_scenario_model(
+            fir_df=empty_fir, rscm_lookup={}, fam_lookup={}, fam_na_lookup={}, region_lookup={},
+            scenario_ompf_total=-1.0,
+        )
+
+    # 60% RCG upper-end sensitivity check also satisfies OFA 2027 Pre-Budget bounds & zero losers
+    b60 = build_ompf_scenario_model(
+        fir_df=loaded_datasets["fir"],
+        rscm_lookup=loaded_datasets["rscm_lkp"],
+        fam_lookup=loaded_datasets["fam_lkp"],
+        fam_na_lookup=loaded_datasets["fam_na_lkp"],
+        region_lookup=loaded_datasets["reg_lkp"],
+        ompf_2026_lookup=loaded_datasets["o26_lkp"],
+        ompf_2025_lookup=loaded_datasets["o25_lkp"],
+        rcg_share_target=0.60,
+    )
+    assert abs(b60.muni_table.loc[b60.muni_table["is_eligible"], "scenario_grant_rcg50"].sum() - SCENARIO_OMPF_TOTAL) < 0.01
+    assert b60.metrics["rcg50_losers_count"] == 0
+    assert 181.0e6 <= b60.metrics["core_ag_new_rcg50"] <= 276.0e6
+    assert 64.0e6 <= b60.metrics["north_new_rcg50"] <= 138.0e6
+
     # FIR fallback (no 2026/2025 MoF lookups) still conserves $1.0B across eligible munis
     fb_bundle = build_ompf_scenario_model(
         fir_df=loaded_datasets["fir"],
@@ -240,6 +268,27 @@ def test_fallback_without_mof_csv_and_empty_input(loaded_datasets):
     fb_elig = fb_bundle.muni_table[fb_bundle.muni_table["is_eligible"]]
     assert abs(fb_elig["scenario_grant_rcg50"].sum() - SCENARIO_OMPF_TOTAL) < 0.01
     assert abs(fb_elig["rcg50_total_rcg"].sum() - 500_000_000.0) < 0.01
+
+
+def test_standalone_import_and_currency_formatters():
+    """Verify app.roma_ompf_model imports cleanly from project root alone and currency formatters never emit $+ or $-0."""
+    import subprocess
+    proc = subprocess.run(
+        [sys.executable, "-c", "from app.roma_ompf_model import build_ompf_scenario_model; print('OK')"],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Standalone import failed: {proc.stderr}"
+
+    from app.roma_report import _fmt_hh_month, _fmt_signed
+    assert _fmt_signed(0.0) == "$0"
+    assert _fmt_signed(-0.0) == "$0"
+    assert _fmt_signed(880095.0) == "+$880,095"
+    assert _fmt_signed(-25333700.0) == "-$25,333,700"
+    assert _fmt_hh_month(0.0001) == "<$0.01/mo"
+    assert _fmt_hh_month(20.23) == "$20.23/mo"
 
 
 def test_all_414_two_page_pdfs_and_formatting_compliance(loaded_datasets):
@@ -330,6 +379,7 @@ def test_all_414_two_page_pdfs_and_formatting_compliance(loaded_datasets):
             "res_increase_month": res.res_increase_per_household_month if res else 0.0,
             "res_increase_year": res.res_increase_per_household if res else 0.0,
             "ompf_grant": float(row["ompf_grant_current"]),
+            "ompf_2025": float(row["ompf_2025"]),
             "scenario_grant_unfettered": float(row["scenario_grant_unfettered"]),
             "additional_ompf_unfettered": float(row["additional_ompf_unfettered"]),
             "scenario_grant_gated": float(row["scenario_grant_gated"]),
@@ -349,6 +399,11 @@ def test_all_414_two_page_pdfs_and_formatting_compliance(loaded_datasets):
             "rcg50_non_rcg_grant": float(row["rcg50_non_rcg_grant"]),
             "rcg50_full_cov_pct": pm["rcg50_full_cov_pct"],
             "north_new_rcg50": pm["north_new_rcg50"],
+            "north_lift_pct": pm["north_lift_pct"],
+            "non_rcg_lift_pct": pm["non_rcg_lift_pct"],
+            "total_relief_all": pm["total_relief_all"],
+            "total_relief_elig": pm["total_relief_elig"],
+            "new_rural_ompf_total": pm["new_rural_ompf_total"],
             "urban_leakage": pm["urban_leakage_ompf"],
             "class_breakdown": {
                 "Residential": res.res_increase_total if res else 0.0,
@@ -368,6 +423,11 @@ def test_all_414_two_page_pdfs_and_formatting_compliance(loaded_datasets):
         assert not forbidden_billion_re.search(full_text), f"Forbidden '$1,000 million' found in PDF for {label}"
         assert "50% RCG" in full_text, f"Missing 50% RCG scenario in PDF for {label}"
         assert "nan" not in full_text.lower().split(), f"NaN token leaked into PDF for {label}"
+        assert "+$0/year" not in full_text, f"Nonsensical '+$0/year' found in PDF for {label}"
+        assert "from $0 to $0" not in full_text, f"Nonsensical 'from $0 to $0' found in PDF for {label}"
+        assert "+$0.00/mo" not in full_text, f"Sub-cent '+$0.00/mo' formatting bug in PDF for {label}"
+        assert "+<$" not in full_text, f"Awkward '+<$' formatting bug in PDF for {label}"
+        assert "pre-OMPF shift is $0.00/month" not in full_text, f"No-farmland '$0.00/month' copy bug in PDF for {label}"
 
 
 def test_legacy_pdf_payload_backward_compatibility():
@@ -417,8 +477,12 @@ def test_streamlit_app_renders_diverse_municipalities():
         avail = list(at.sidebar.selectbox[0].options)
         for prefix, expect_urban_err in [
             ("Strathroy-Caradoc", False),
+            ("Port Hope", False),
             ("Greater Sudbury", False),
+            ("North Bay", False),
+            ("Cockburn Island", False),
             ("Windsor", True),
+            ("Toronto", True),
             ("Huron East", False),
             ("Moosonee", False),
         ]:

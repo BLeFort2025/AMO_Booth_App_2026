@@ -41,9 +41,16 @@ Methodology & Statutory Basis:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+import sys
 from typing import Dict, Any, Optional, Tuple
 import numpy as np
 import pandas as pd
+
+# Ensure app/ is importable when this module is imported from project root
+_APP_DIR = str(Path(__file__).resolve().parent)
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
 
 from app.farm_tax.farm_tax_report import calculate_ratio_direct
 
@@ -154,8 +161,13 @@ def build_ompf_scenario_model(
     municipalities for Scenarios B and C, and across all 414 for Scenario A)
     and zero losers across all eligible rural/northern municipalities.
     """
-    ompf_2026_lookup = ompf_2026_lookup or {}
-    ompf_2025_lookup = ompf_2025_lookup or {}
+    if not (0.0 <= float(rcg_share_target) <= 1.0):
+        raise ValueError(f"rcg_share_target must be between 0.0 and 1.0, got {rcg_share_target}")
+    if float(scenario_ompf_total) < 0.0:
+        raise ValueError(f"scenario_ompf_total must be non-negative, got {scenario_ompf_total}")
+
+    ompf_2026_lookup = {str(k).zfill(7): float(v) for k, v in (ompf_2026_lookup or {}).items()}
+    ompf_2025_lookup = {str(k).zfill(7): float(v) for k, v in (ompf_2025_lookup or {}).items()}
     has_ompf_2026 = len(ompf_2026_lookup) > 0
     has_ompf_2025 = len(ompf_2025_lookup) > 0
 
@@ -319,6 +331,7 @@ def build_ompf_scenario_model(
                 "is_ta_only": is_ta_only,
                 "archetype": classify_archetype(eligible, is_north, fam),
                 "total_households": hh,
+                "farmland_cva": safe_float(tax_row.get("farmland_cva")),
                 "farmland_tax_ratio": cur_ratio,
                 "is_below_or_equal": is_below_or_equal,
                 "redistribution_amount": relief,
@@ -529,8 +542,18 @@ def build_ompf_scenario_model(
         "core_ag_new_rcg50": float(
             elig_df.loc[elig_df["archetype"] == "Core Rural Agricultural (FAM >= 50%)", "additional_ompf_rcg50"].sum()
         ),
+        "north_current_ompf": float(
+            elig_df.loc[elig_df["archetype"] == "Northern Ontario", "ompf_grant_current"].sum()
+        ),
         "north_new_rcg50": float(
             elig_df.loc[elig_df["archetype"] == "Northern Ontario", "additional_ompf_rcg50"].sum()
+        ),
+        "north_lift_pct": (
+            float(elig_df.loc[elig_df["archetype"] == "Northern Ontario", "additional_ompf_rcg50"].sum())
+            / float(elig_df.loc[elig_df["archetype"] == "Northern Ontario", "ompf_grant_current"].sum())
+            * 100.0
+            if float(elig_df.loc[elig_df["archetype"] == "Northern Ontario", "ompf_grant_current"].sum()) > 0
+            else 0.0
         ),
     }
 
