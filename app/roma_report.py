@@ -85,10 +85,11 @@ def _clean_str(text: Any) -> str:
 class ROMABriefingPDF(FPDF):
     """Custom 2-page OFA ROMA 2027 briefing PDF."""
 
-    def __init__(self, muni_name: str, county: str):
+    def __init__(self, muni_name: str, county: str, fir_max_year: int = 2025):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.muni_name = _clean_str(muni_name)
         self.county = _clean_str(county)
+        self.fir_max_year = fir_max_year
         self.set_auto_page_break(auto=False)  # Precise manual 2-page control
         self.set_margins(12, 12, 12)
 
@@ -110,7 +111,7 @@ class ROMABriefingPDF(FPDF):
         self.cell(
             0,
             6,
-            f"Page {self.page_no()}/{{nb}}  |  OFA Farm Finance & Policy Research  |  Data Sources: MMAH FIR (2010-2024) & Official 2026 MoF OMPF ($600M)",
+            f"Page {self.page_no()}/{{nb}}  |  OFA Farm Finance & Policy Research  |  Data Sources: MMAH FIR (2010-{self.fir_max_year}) & Official 2025-2026 MoF OMPF ($600M)",
             align="C",
         )
 
@@ -197,12 +198,13 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     type_desc = _clean_str(data.get("type_desc", "Rural Municipality"))
     sgc_code = _clean_str(data.get("sgc_code", ""))
     fir_code = _clean_str(data.get("fir_code", ""))
-    latest_year = data.get("latest_year", 2024)
+    latest_year = data.get("latest_year", 2025)
+    fir_max_year = data.get("fir_max_year", max(int(latest_year), 2025))
 
     if not HAS_FPDF:
         raise ImportError("fpdf2 is required for PDF generation. Please restart the app or install fpdf2.")
 
-    pdf = ROMABriefingPDF(muni_name=muni_name, county=county)
+    pdf = ROMABriefingPDF(muni_name=muni_name, county=county, fir_max_year=fir_max_year)
     pdf.alias_nb_pages()
 
     # =========================================================================
@@ -237,7 +239,8 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_xy(50, 26)
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(*TEXT_MUTED)
-    meta_txt = f"{type_desc}  |  County: {county or 'N/A'}  |  SGC: {sgc_code}  |  FIR: {fir_code}  |  Data Year: {latest_year}"
+    ompf_yr_meta = data.get("ompf_data_year", 2026)
+    meta_txt = f"{type_desc}  |  County: {county or 'N/A'}  |  SGC: {sgc_code}  |  FIR: {fir_code}  |  Latest FIR: {latest_year}  |  OMPF: {ompf_yr_meta}"
     pdf.cell(148, 4.5, _clean_str(meta_txt))
 
     # Divider bar
@@ -750,7 +753,7 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     pdf.set_text_color(*TEXT_DARK)
     contact_txt = (
         "Contact: Ben Le Fort, Senior Policy & Farm Finance Analyst  |  Email: policy@ofa.on.ca  |  Web: ofa.on.ca\n"
-        "ROMA 2027 Conference Booth  |  Data Sources: MMAH FIR Schedules 10 & 22 (2010-2024), MPAC, Official 2026 MoF OMPF Allocations ($600M)."
+        f"ROMA 2027 Conference Booth  |  Data Sources: MMAH FIR Schedules 10 & 22 (2010-{fir_max_year}), MPAC, Official 2025-2026 MoF OMPF Allocations ($600M)."
     )
     pdf.multi_cell(178, 3.8, _clean_str(contact_txt))
 

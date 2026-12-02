@@ -157,6 +157,21 @@ def load_fam_rscm_data():
 
 
 @st.cache_data(max_entries=1, ttl=1800)
+def load_ompf_2025_data():
+    """Load official 2025 Ministry of Finance OMPF ($550M) allocations mapped to all 414 municipalities."""
+    try:
+        p = Path(__file__).parent.absolute() / "data" / "derived" / "ompf_2025_allocations.csv"
+        if p.exists():
+            df25 = pd.read_csv(p)
+            df25["sgc_code"] = df25["sgc_code"].astype(str).str.zfill(7)
+            df25["ompf_2025"] = pd.to_numeric(df25["ompf_2025"], errors="coerce").fillna(0.0)
+            return df25
+    except Exception:
+        pass
+    return pd.DataFrame()
+
+
+@st.cache_data(max_entries=1, ttl=1800)
 def load_ompf_2026_data():
     """Load official 2026 Ministry of Finance OMPF ($600M) allocations mapped to all 414 municipalities."""
     try:
@@ -175,11 +190,15 @@ fir_df = load_fir_data()
 geo_df = load_geo_data()
 boundaries = load_boundaries()
 fam_rscm_df = load_fam_rscm_data()
+ompf_2025_df = load_ompf_2025_data()
 ompf_2026_df = load_ompf_2026_data()
 
 if fir_df.empty or geo_df.empty:
     st.error("Data missing. Please run ETL pipelines.")
     st.stop()
+
+FIR_MIN_YEAR = int(fir_df["year"].min())
+FIR_MAX_YEAR = int(fir_df["year"].max())
 
 # Ensure SGC codes are strings
 fir_df["sgc_code"] = fir_df["sgc_code"].astype(str).str.zfill(7)
@@ -196,7 +215,13 @@ if not fam_rscm_df.empty:
     fam_na_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["FAM_is_na"]))
     region_lookup = dict(zip(fam_rscm_df["fir_code"], fam_rscm_df["Region"]))
 
-# Official 2026 MoF OMPF ($600M program) lookup by SGC code
+# Official 2025 ($550M) & 2026 ($600M) MoF OMPF lookups by SGC code
+ompf_2025_lookup = {}
+HAS_OMPF_2025 = False
+if not ompf_2025_df.empty:
+    ompf_2025_lookup = dict(zip(ompf_2025_df["sgc_code"], ompf_2025_df["ompf_2025"]))
+    HAS_OMPF_2025 = True
+
 ompf_2026_lookup = {}
 HAS_OMPF_2026 = False
 if not ompf_2026_df.empty:
@@ -314,7 +339,7 @@ with st.sidebar:
     
     st.markdown("---")
     st.metric("Municipalities Tracked", len(available_names))
-    st.caption("Data sources: Ontario FIR (2010–2024) & Official 2026 MoF OMPF ($600M)")
+    st.caption(f"Data sources: Ontario FIR ({FIR_MIN_YEAR}–{FIR_MAX_YEAR}) & Official 2025–2026 MoF OMPF ($600M)")
 
     # Booth Leads Counter & Export
     leads_df = get_booth_leads_df()
@@ -646,6 +671,7 @@ report_payload = {
     "sgc_code": selected_sgc,
     "fir_code": fir_code,
     "latest_year": latest_year,
+    "fir_max_year": FIR_MAX_YEAR,
     "ompf_data_year": ompf_data_year,
     "ompf_source_tag": ompf_source_tag,
     "total_current_ompf": TOTAL_CURRENT_OMPF,
@@ -795,13 +821,14 @@ with st.expander("📈 Fair Farm Taxes — Details", expanded=True):
             cva_df = cva_df[(cva_df["farmland_cva"] > 0) & (cva_df["residential_cva"] > 0)].copy()
             if not cva_df.empty:
                 base_year = int(cva_df["year"].min())
+                end_year = int(cva_df["year"].max())
                 base_farm = cva_df.iloc[0]["farmland_cva"]
                 base_res = cva_df.iloc[0]["residential_cva"]
                 cva_df["Farm CVA Growth"] = (cva_df["farmland_cva"] / base_farm) * 100
                 cva_df["Res CVA Growth"] = (cva_df["residential_cva"] / base_res) * 100
                 
                 fig = px.line(cva_df, x="year", y=["Farm CVA Growth", "Res CVA Growth"], 
-                              title=f"Assessment Growth Since {base_year} (Index=100)",
+                              title=f"Assessment Growth ({base_year}–{end_year}, Index=100)",
                               color_discrete_map={"Farm CVA Growth": "#2E7D32", "Res CVA Growth": "#1565C0"})
                 fig.update_layout(
                     yaxis_title="Index Value", 
@@ -813,12 +840,14 @@ with st.expander("📈 Fair Farm Taxes — Details", expanded=True):
                 st.plotly_chart(fig, use_container_width=True, config=make_chart_config("Assessment_Growth"))
                 
         with c2:
-            # Tax share over time
-            share_df = muni_df[["year", "farmland_share_of_taxes"]].dropna()
+            # Tax share over time (exclude blank Schedule 26A partial filings)
+            share_src = muni_df[(muni_df["farmland_cva"].fillna(0) > 0) | (muni_df["residential_cva"].fillna(0) > 0)]
+            share_df = share_src[["year", "farmland_share_of_taxes"]].dropna().copy()
             if not share_df.empty:
+                sh_end = int(share_df["year"].max())
                 share_df["Farm Tax Share (%)"] = share_df["farmland_share_of_taxes"] * 100
                 fig2 = px.area(share_df, x="year", y="Farm Tax Share (%)", 
-                               title="Farmland Share of Total Municipal Taxes",
+                               title=f"Farmland Share of Total Municipal Taxes (to {sh_end} FIR)",
                                color_discrete_sequence=["#2E7D32"])
                 fig2.update_layout(
                     yaxis_title="Share of Tax Levy (%)", 
@@ -843,24 +872,37 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
         c1, c2 = st.columns(2)
         with c1:
             ompf_df = muni_df[["year", "ompf_grant"]].dropna().copy()
+            ompf_df["year"] = ompf_df["year"].astype(int)
             ompf_df["Source"] = "FIR Actual"
-            if HAS_OMPF_2026:
-                ompf_df = pd.concat(
-                    [ompf_df, pd.DataFrame([{"year": 2026, "ompf_grant": ompf_grant, "Source": "2026 MoF Allocation"}])],
-                    ignore_index=True,
-                )
+            # Fill 2025 from official MoF ($550M) if municipality has not yet filed 2025 FIR (eliminates 2025 chart gap)
+            extra_rows = []
+            if HAS_OMPF_2025 and 2025 not in set(ompf_df["year"]):
+                extra_rows.append({
+                    "year": 2025,
+                    "ompf_grant": float(ompf_2025_lookup.get(selected_sgc, 0.0)),
+                    "Source": "MoF Allocation",
+                })
+            if HAS_OMPF_2026 and 2026 not in set(ompf_df["year"]):
+                extra_rows.append({
+                    "year": 2026,
+                    "ompf_grant": ompf_grant,
+                    "Source": "MoF Allocation",
+                })
+            if extra_rows:
+                ompf_df = pd.concat([ompf_df, pd.DataFrame(extra_rows)], ignore_index=True).sort_values("year")
             if not ompf_df.empty:
                 fig3 = px.bar(
                     ompf_df,
                     x="year",
                     y="ompf_grant",
                     color="Source",
-                    title="OMPF Grant Allocation Over Time (FIR & 2026 MoF)",
-                    color_discrete_map={"FIR Actual": "#D32F2F", "2026 MoF Allocation": "#2E7D32"},
+                    title="OMPF Grant Allocation Over Time (FIR & MoF)",
+                    color_discrete_map={"FIR Actual": "#D32F2F", "MoF Allocation": "#2E7D32"},
                 )
                 fig3.update_layout(
                     yaxis_title="Grant Amount ($)", 
                     xaxis_title="Year",
+                    xaxis=dict(dtick=2),
                     yaxis_tickformat="$,.0f",
                     legend_title=None,
                     legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1.0),
@@ -869,11 +911,13 @@ with st.expander("📉 OMPF Funding Details", expanded=True):
                 st.plotly_chart(fig3, use_container_width=True, config=make_chart_config("OMPF_Grant_History"))
                 
         with c2:
-            dep_df = muni_df[["year", "ompf_dependency"]].dropna()
+            dep_src = muni_df[muni_df["total_revenue"].fillna(0) > 0]
+            dep_df = dep_src[["year", "ompf_dependency"]].dropna().copy()
             if not dep_df.empty:
+                dep_end = int(dep_df["year"].max())
                 dep_df["OMPF Share (%)"] = dep_df["ompf_dependency"] * 100
                 fig4 = px.line(dep_df, x="year", y="OMPF Share (%)", 
-                               title="OMPF Share of Total Revenue (FIR)",
+                               title=f"OMPF Share of Total Revenue (to {dep_end} FIR)",
                                color_discrete_sequence=["#D32F2F"])
                 fig4.update_layout(
                     yaxis_title="OMPF Share of Total Revenue (%)", 

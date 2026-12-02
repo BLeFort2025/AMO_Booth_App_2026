@@ -1,0 +1,415 @@
+sgc_code,fir_code,geo_name,csd_type,county,tier,mof_2025_label,ompf_2025,ompf_2025_recipient
+3501005,101,South Glengarry,Township,"Stormont, Dundas and Glengarry",lower,South Glengarry (Township),1068400,True
+3501011,406,South Stormont,Township,"Stormont, Dundas and Glengarry",lower,South Stormont (Township),999400,True
+3501012,402,Cornwall,City,"Stormont, Dundas and Glengarry",lower,Cornwall (City),4702300,True
+3501020,506,South Dundas,Township,"Stormont, Dundas and Glengarry",lower,South Dundas (Municipality),1407700,True
+3501030,511,North Dundas,Township,"Stormont, Dundas and Glengarry",lower,North Dundas (Township),1091900,True
+3501042,411,North Stormont,Township,"Stormont, Dundas and Glengarry",lower,North Stormont (Township),588400,True
+3501050,111,North Glengarry,Township,"Stormont, Dundas and Glengarry",lower,North Glengarry (Township),2431100,True
+3502001,201,East Hawkesbury,Township,Prescott and Russell,lower,East Hawkesbury (Township),346200,True
+3502008,208,Hawkesbury,Town,Prescott and Russell,lower,Hawkesbury (Town),2205900,True
+3502010,209,Champlain,Township,Prescott and Russell,lower,Champlain (Township),1357400,True
+3502023,231,Alfred and Plantagenet,Township,Prescott and Russell,lower,Alfred and Plantagenet (Township),1583600,True
+3502025,212,The Nation / La Nation,Municipality,Prescott and Russell,lower,The Nation (Municipality),805400,True
+3502036,316,Clarence-Rockland,City,Prescott and Russell,lower,Clarence-Rockland (City),686400,True
+3502044,302,Casselman,Village,Prescott and Russell,lower,Casselman (Municipality),356000,True
+3502048,306,Russell,Township,Prescott and Russell,lower,Russell (Township),94500,True
+3506008,614,Ottawa,City,Ottawa,lower,,0,False
+3507004,701,Edwardsburgh/Cardinal,Township,Leeds and Grenville,lower,Edwardsburgh-Cardinal (Township),777800,True
+3507006,706,Augusta,Township,Leeds and Grenville,lower,Augusta (Township),865800,True
+3507008,708,Prescott,Town,Leeds and Grenville,lower,Prescott (Town),1737700,True
+3507014,801,Elizabethtown-Kitley,Township,Leeds and Grenville,lower,Elizabethtown-Kitley (Township),988600,True
+3507015,802,Brockville,City,Leeds and Grenville,lower,Brockville (City),1583400,True
+3507017,806,Front of Yonge,Township,Leeds and Grenville,lower,Front of Yonge (Township),305000,True
+3507021,812,Leeds and the Thousand Islands,Township,Leeds and Grenville,lower,Leeds and the Thousand Islands (Township),1068100,True
+3507024,814,Gananoque,Town,Leeds and Grenville,lower,Gananoque (Town),1177500,True
+3507033,842,Westport,Village,Leeds and Grenville,lower,Westport (Village),247800,True
+3507040,831,Rideau Lakes,Township,Leeds and Grenville,lower,Rideau Lakes (Township),1915200,True
+3507042,819,Athens,Township,Leeds and Grenville,lower,Athens (Township),682400,True
+3507052,714,Merrickville-Wolford,Village,Leeds and Grenville,lower,Merrickville-Wolford (Village),309900,True
+3507065,719,North Grenville,Municipality,Leeds and Grenville,lower,North Grenville (Municipality),1161200,True
+3509001,901,Montague,Township,Lanark,lower,Montague (Township),318300,True
+3509004,904,Smiths Falls,Town,Lanark,lower,Smiths Falls (Town),3322300,True
+3509010,919,Drummond/North Elmsley,Township,Lanark,lower,Drummond-North Elmsley (Township),650900,True
+3509015,911,Tay Valley,Township,Lanark,lower,Tay Valley (Township),865300,True
+3509021,921,Perth,Town,Lanark,lower,Perth (Town),1566200,True
+3509024,924,Beckwith,Township,Lanark,lower,Beckwith (Township),530900,True
+3509028,928,Carleton Place,Town,Lanark,lower,Carleton Place (Town),226100,True
+3509030,931,Mississippi Mills,Town,Lanark,lower,Mississippi Mills (Municipality),1057100,True
+3509039,940,Lanark Highlands,Township,Lanark,lower,Lanark Highlands (Township),1817100,True
+3510005,1001,Frontenac Islands,Township,Frontenac,lower,Frontenac Islands (Township),288000,True
+3510010,1011,Kingston,City,Frontenac,lower,,0,False
+3510020,1029,South Frontenac,Township,Frontenac,lower,South Frontenac (Township),1705200,True
+3510035,1039,Central Frontenac,Township,Frontenac,lower,Central Frontenac (Township),2415400,True
+3510045,1042,North Frontenac,Township,Frontenac,lower,North Frontenac (Township),1972300,True
+3511005,1104,Loyalist,Township,Lennox and Addington,lower,Loyalist (Township),386000,True
+3511015,1121,Greater Napanee,Town,Lennox and Addington,lower,Greater Napanee (Town),1918300,True
+3511030,1124,Stone Mills,Township,Lennox and Addington,lower,Stone Mills (Township),1132900,True
+3511035,1134,Addington Highlands,Township,Lennox and Addington,lower,Addington Highlands (Township),2064500,True
+3512001,1201,Tyendinaga,Township,Hastings,lower,Tyendinaga (Township),459700,True
+3512002,1202,Deseronto,Town,Hastings,lower,Deseronto (Town),798900,True
+3512005,1208,Belleville,City,Hastings,lower,,0,False
+3512015,1204,Quinte West,City,Hastings,lower,Quinte West (City),1400700,True
+3512020,1220,Stirling-Rawdon,Township,Hastings,lower,Stirling-Rawdon (Township),1052800,True
+3512026,1230,Centre Hastings,Municipality,Hastings,lower,Centre Hastings (Municipality),1375600,True
+3512030,1231,Tweed,Municipality,Hastings,lower,Tweed (Municipality),2241700,True
+3512036,1236,Madoc,Township,Hastings,lower,Madoc (Township),491900,True
+3512046,1241,Marmora and Lake,Municipality,Hastings,lower,Marmora and Lake (Municipality),1766100,True
+3512048,1248,Tudor and Cashel,Township,Hastings,lower,Tudor and Cashel (Township),675500,True
+3512051,1251,Limerick,Township,Hastings,lower,Limerick (Township),451600,True
+3512054,1254,Wollaston,Township,Hastings,lower,Wollaston (Township),1030500,True
+3512058,1258,Faraday,Township,Hastings,lower,Faraday (Township),798900,True
+3512061,1262,Bancroft,Town,Hastings,lower,Bancroft (Town),1657900,True
+3512065,1270,Carlow/Mayo,Township,Hastings,lower,Carlow-Mayo (Township),470300,True
+3512076,1290,Hastings Highlands,Municipality,Hastings,lower,Hastings Highlands (Municipality),2032700,True
+3513020,1350,Prince Edward,City,Prince Edward,lower,Prince Edward (County),3637200,True
+3514004,1408,Brighton,Municipality,Northumberland,lower,Brighton (Municipality),1457000,True
+3514014,1411,Cramahe,Township,Northumberland,lower,Cramahe (Township),622700,True
+3514019,1419,Hamilton,Township,Northumberland,lower,Hamilton (Township),799800,True
+3514020,1423,Port Hope,Municipality,Northumberland,lower,Port Hope (Municipality),71600,True
+3514021,1421,Cobourg,Town,Northumberland,lower,Cobourg (Town),25600,True
+3514024,1450,Alnwick/Haldimand,Township,Northumberland,lower,Alnwick-Haldimand (Township),567200,True
+3514045,1435,Trent Hills,Municipality,Northumberland,lower,Trent Hills (Municipality),3632600,True
+3515003,1501,Asphodel-Norwood,Township,Peterborough,lower,Asphodel-Norwood (Township),721600,True
+3515005,1506,Otonabee-South Monaghan,Township,Peterborough,lower,Otonabee-South Monaghan (Township),605000,True
+3515013,1509,Cavan-Millbrook-North Monaghan,Township,Peterborough,lower,Cavan Monaghan (Township),580400,True
+3515014,1514,Peterborough,City,Peterborough,lower,Peterborough (City),358800,True
+3515015,1516,Smith-Ennismore-Lakefield,Township,Peterborough,lower,Selwyn (Township),1185800,True
+3515023,1522,Douro-Dummer,Township,Peterborough,lower,Douro-Dummer (Township),614000,True
+3515030,1531,Havelock-Belmont-Methuen,Township,Peterborough,lower,Havelock-Belmont-Methuen (Township),1411900,True
+3515037,1536,North Kawartha,Township,Peterborough,lower,North Kawartha (Township),1234500,True
+3515044,1542,Galway-Cavendish and Harvey,Township,Peterborough,lower,Trent Lakes (Municipality),1555400,True
+3516010,1651,Kawartha Lakes,City,Kawartha Lakes,lower,Kawartha Lakes (City),8365200,True
+3518001,1801,Pickering,City,Durham,lower,,0,False
+3518005,1805,Ajax,Town,Durham,lower,,0,False
+3518009,1809,Whitby,Town,Durham,lower,,0,False
+3518013,1813,Oshawa,City,Durham,lower,,0,False
+3518017,1817,Clarington,Municipality,Durham,lower,,0,False
+3518020,1820,Scugog,Township,Durham,lower,Scugog (Township),1379200,True
+3518029,1829,Uxbridge,Township,Durham,lower,Uxbridge (Township),489200,True
+3518039,1839,Brock,Township,Durham,lower,Brock (Township),927500,True
+3519028,1928,Vaughan,City,York,lower,,0,False
+3519036,1936,Markham,Town,York,lower,,0,False
+3519038,1938,Richmond Hill,Town,York,lower,,0,False
+3519044,1944,Whitchurch-Stouffville,Town,York,lower,Whitchurch-Stouffville (Town),141200,True
+3519046,1946,Aurora,Town,York,lower,,0,False
+3519048,1948,Newmarket,Town,York,lower,,0,False
+3519049,1949,King,Township,York,lower,King (Township),304200,True
+3519054,1954,East Gwillimbury,Town,York,lower,East Gwillimbury (Town),105300,True
+3519070,1970,Georgina,Town,York,lower,Georgina (Town),49200,True
+3520005,1999,Toronto,City,Toronto,lower,,0,False
+3521005,2105,Mississauga,City,Peel,lower,,0,False
+3521010,2110,Brampton,City,Peel,lower,,0,False
+3521024,2124,Caledon,Town,Peel,lower,Caledon (Town),559200,True
+3522001,2201,East Garafraxa,Township,Dufferin,lower,East Garafraxa (Township),176800,True
+3522008,2208,Amaranth,Township,Dufferin,lower,Amaranth (Township),211900,True
+3522010,2204,East Luther Grand Valley,Township,Dufferin,lower,Grand Valley (Town),348900,True
+3522012,2212,Mono,Town,Dufferin,lower,Mono (Town),325500,True
+3522014,2214,Orangeville,Town,Dufferin,lower,,0,False
+3522016,2216,Mulmur,Township,Dufferin,lower,Mulmur (Township),259900,True
+3522019,2219,Melancthon,Township,Dufferin,lower,Melancthon (Township),193300,True
+3522021,2221,Shelburne,Town,Dufferin,lower,Shelburne (Town),496300,True
+3523001,2301,Puslinch,Township,Wellington,lower,Puslinch (Township),465300,True
+3523008,2308,Guelph,City,Wellington,lower,,0,False
+3523009,2311,Guelph/Eramosa,Township,Wellington,lower,Guelph-Eramosa (Township),534400,True
+3523017,2316,Erin,Town,Wellington,lower,Erin (Town),640500,True
+3523025,2326,Centre Wellington,Township,Wellington,lower,Centre Wellington (Township),142000,True
+3523033,2332,Mapleton,Township,Wellington,lower,Mapleton (Township),1048000,True
+3523043,2341,Minto,Town,Wellington,lower,Minto (Town),1521500,True
+3523050,2349,Wellington North,Township,Wellington,lower,Wellington North (Township),1483600,True
+3524001,2401,Oakville,Town,Halton,lower,,0,False
+3524002,2402,Burlington,City,Halton,lower,,0,False
+3524009,2409,Milton,Town,Halton,lower,,0,False
+3524015,2415,Halton Hills,Town,Halton,lower,,0,False
+3525005,2518,Hamilton,City,Hamilton,lower,,0,False
+3526003,2703,Fort Erie,Town,Niagara,lower,Fort Erie (Town),1381100,True
+3526011,2711,Port Colborne,City,Niagara,lower,Port Colborne (City),2646100,True
+3526014,2714,Wainfleet,Township,Niagara,lower,Wainfleet (Township),539500,True
+3526021,2602,West Lincoln,Township,Niagara,lower,West Lincoln (Township),1232900,True
+3526028,2732,Pelham,Town,Niagara,lower,Pelham (Town),30100,True
+3526032,2719,Welland,City,Niagara,lower,Welland (City),4047700,True
+3526037,2731,Thorold,City,Niagara,lower,Thorold (City),30500,True
+3526043,2725,Niagara Falls,City,Niagara,lower,Niagara Falls (City),246500,True
+3526047,2627,Niagara-on-the-Lake,Town,Niagara,lower,Niagara-on-the-Lake (Town),266600,True
+3526053,2629,St. Catharines,City,Niagara,lower,St. Catharines (City),224200,True
+3526057,2622,Lincoln,Town,Niagara,lower,Lincoln (Town),201600,True
+3526065,2615,Grimsby,Town,Niagara,lower,Grimsby (Town),24200,True
+3528018,2810,Haldimand County,City,Haldimand-Norfolk,lower,Haldimand (County),4783600,True
+3528052,3310,Norfolk County,City,Haldimand-Norfolk,lower,Norfolk (County),7268900,True
+3529005,2920,Brant,City,Brant,lower,Brant (County),1496700,True
+3529006,2906,Brantford,City,Brant,lower,,0,False
+3530004,3001,North Dumfries,Township,Waterloo,lower,North Dumfries (Township),258500,True
+3530010,3006,Cambridge,City,Waterloo,lower,Cambridge (City),59600,True
+3530013,3012,Kitchener,City,Waterloo,lower,,0,False
+3530016,3016,Waterloo,City,Waterloo,lower,,0,False
+3530020,3018,Wilmot,Township,Waterloo,lower,Wilmot (Township),437500,True
+3530027,3024,Wellesley,Township,Waterloo,lower,Wellesley (Township),957900,True
+3530035,3029,Woolwich,Township,Waterloo,lower,Woolwich (Township),236200,True
+3531011,3111,Stratford,City,Perth,lower,,0,False
+3531013,3120,Perth South,Township,Perth,lower,Perth South (Township),455800,True
+3531016,3116,St. Marys,Town,Perth,lower,St. Marys (Town),624300,True
+3531025,3130,West Perth,Municipality,Perth,lower,West Perth (Municipality),1088700,True
+3531030,3110,Perth East,Township,Perth,lower,Perth East (Township),1268600,True
+3531040,3140,North Perth,Municipality,Perth,lower,North Perth (Municipality),1867800,True
+3532002,3202,Norwich,Township,Oxford,lower,Norwich (Township),1196700,True
+3532004,3204,Tillsonburg,Town,Oxford,lower,Tillsonburg (Town),715500,True
+3532012,3211,South-West Oxford,Township,Oxford,lower,South-West Oxford (Township),917700,True
+3532018,3218,Ingersoll,Town,Oxford,lower,Ingersoll (Town),124800,True
+3532027,3227,Zorra,Township,Oxford,lower,Zorra (Township),1000200,True
+3532038,3238,East Zorra-Tavistock,Township,Oxford,lower,East Zorra-Tavistock (Township),920600,True
+3532042,3242,Woodstock,City,Oxford,lower,Woodstock (City),17200,True
+3532045,3245,Blandford-Blenheim,Township,Oxford,lower,Blandford-Blenheim (Township),729100,True
+3534005,3401,Bayham,Municipality,Elgin,lower,Bayham (Municipality),1013800,True
+3534010,3408,Malahide,Township,Elgin,lower,Malahide (Township),960700,True
+3534011,3411,Aylmer,Town,Elgin,lower,Aylmer (Town),1637700,True
+3534020,3418,Central Elgin,Municipality,Elgin,lower,Central Elgin (Municipality),609600,True
+3534021,3421,St. Thomas,City,Elgin,lower,St. Thomas (City),3892800,True
+3534024,3424,Southwold,Township,Elgin,lower,Southwold (Township),500500,True
+3534030,3429,Dutton/Dunwich,Municipality,Elgin,lower,Dutton-Dunwich (Municipality),519700,True
+3534042,3434,West Elgin,Municipality,Elgin,lower,West Elgin (Municipality),2062100,True
+3536020,3650,Chatham-Kent,Municipality,Chatham-Kent,lower,Chatham-Kent (Municipality),21545200,True
+3537001,3701,Pelee,Township,Essex,lower,Pelee (Township),216700,True
+3537003,3706,Leamington,Municipality,Essex,lower,Leamington (Municipality),1532300,True
+3537013,3711,Kingsville,Town,Essex,lower,Kingsville (Town),524500,True
+3537016,3754,Essex,Town,Essex,lower,Essex (Town),4374000,True
+3537028,3729,Amherstburg,Town,Essex,lower,Amherstburg (Town),1220700,True
+3537034,3734,LaSalle,Town,Essex,lower,,0,False
+3537039,3739,Windsor,City,Essex,lower,Windsor (City),24386000,True
+3537048,3744,Tecumseh,Town,Essex,lower,Tecumseh (Town),19800,True
+3537064,3751,Lakeshore,Town,Essex,lower,Lakeshore (Municipality),423200,True
+3538003,3805,St. Clair,Township,Lambton,lower,St. Clair (Township),1094900,True
+3538007,3806,Dawn-Euphemia,Township,Lambton,lower,Dawn-Euphemia (Township),262400,True
+3538015,3815,Brooke-Alvinston,Municipality,Lambton,lower,Brooke-Alvinston (Municipality),397700,True
+3538016,3816,Enniskillen,Township,Lambton,lower,Enniskillen (Township),335000,True
+3538018,3818,Oil Springs,Village,Lambton,lower,Oil Springs (Village),245700,True
+3538019,3819,Petrolia,Town,Lambton,lower,Petrolia (Town),1010700,True
+3538030,3829,Sarnia,City,Lambton,lower,Sarnia (City),3812100,True
+3538031,3831,Point Edward,Village,Lambton,lower,Point Edward (Village),500,True
+3538035,3835,Plympton-Wyoming,Town,Lambton,lower,Plympton-Wyoming (Town),936400,True
+3538040,3845,Lambton Shores,Municipality,Lambton,lower,Lambton Shores (Municipality),2048600,True
+3538043,3841,Warwick,Township,Lambton,lower,Warwick (Township),453700,True
+3539002,3902,Newbury,Village,Middlesex,lower,Newbury (Village),221200,True
+3539005,3906,Southwest Middlesex,Municipality,Middlesex,lower,Southwest Middlesex (Municipality),1118300,True
+3539015,3916,Strathroy-Caradoc,Township,Middlesex,lower,Strathroy-Caradoc (Municipality),105500,True
+3539027,3926,Thames Centre,Municipality,Middlesex,lower,Thames Centre (Municipality),1123500,True
+3539033,3939,Middlesex Centre,Township,Middlesex,lower,Middlesex Centre (Municipality),1403400,True
+3539036,3936,London,City,Middlesex,lower,,0,False
+3539041,3954,North Middlesex,Municipality,Middlesex,lower,North Middlesex (Municipality),806700,True
+3539047,3946,Adelaide Metcalfe,Township,Middlesex,lower,Adelaide Metcalfe (Township),306900,True
+3539060,3958,Lucan Biddulph,Township,Middlesex,lower,Lucan Biddulph (Township),651500,True
+3540005,4010,South Huron,Municipality,Huron,lower,South Huron (Municipality),1788300,True
+3540010,4020,Bluewater,Municipality,Huron,lower,Bluewater (Municipality),1581900,True
+3540025,4030,Central Huron,Municipality,Huron,lower,Central Huron (Municipality),1590500,True
+3540028,4028,Goderich,Town,Huron,lower,Goderich (Town),1850300,True
+3540040,4040,Huron East,Municipality,Huron,lower,Huron East (Municipality),1289800,True
+3540046,4046,Howick,Township,Huron,lower,Howick (Township),475800,True
+3540050,4060,Morris-Turnberry,Municipality,Huron,lower,Morris-Turnberry (Municipality),408600,True
+3540055,4050,North Huron,Township,Huron,lower,North Huron (Township),1396500,True
+3540063,4070,Ashfield-Colborne-Wawanosh,Township,Huron,lower,Ashfield-Colborne-Wawanosh (Township),1071400,True
+3541004,4105,South Bruce,Municipality,Bruce,lower,South Bruce (Municipality),868000,True
+3541015,4107,Huron-Kinloss,Township,Bruce,lower,Huron-Kinloss (Township),1307200,True
+3541024,4108,Kincardine,Municipality,Bruce,lower,Kincardine (Municipality),1224700,True
+3541032,4104,Brockton,Municipality,Bruce,lower,Brockton (Municipality),1799100,True
+3541043,4103,Arran-Elderslie,Municipality,Bruce,lower,Arran-Elderslie (Municipality),1823100,True
+3541045,4110,Saugeen Shores,Town,Bruce,lower,Saugeen Shores (Town),1497100,True
+3541055,4102,South Bruce Peninsula,Town,Bruce,lower,South Bruce Peninsula (Town),3306700,True
+3541069,4109,Northern Bruce Peninsula,Municipality,Bruce,lower,Northern Bruce Peninsula (Municipality),1941600,True
+3542004,4205,West Grey,Municipality,Grey,lower,West Grey (Municipality),1753200,True
+3542005,4207,Southgate,Township,Grey,lower,Southgate (Township),785200,True
+3542015,4208,Grey Highlands,Municipality,Grey,lower,Grey Highlands (Municipality),1082400,True
+3542029,4229,Hanover,Town,Grey,lower,Hanover (Town),2241500,True
+3542037,4204,Chatsworth,Township,Grey,lower,Chatsworth (Township),979500,True
+3542045,4242,Blue Mountains,Town,Grey,lower,The Blue Mountains (Town),1455500,True
+3542047,4210,Meaford,Municipality,Grey,lower,Meaford (Municipality),1518100,True
+3542053,4203,Georgian Bluffs,Township,Grey,lower,Georgian Bluffs (Township),942000,True
+3542059,4259,Owen Sound,City,Grey,lower,Owen Sound (City),2133800,True
+3543003,4301,Adjala-Tosorontio,Township,Simcoe,lower,Adjala-Tosorontio (Township),599600,True
+3543005,4329,Clearview,Township,Simcoe,lower,Clearview (Township),1020100,True
+3543007,4324,New Tecumseth,Town,Simcoe,lower,New Tecumseth (Town),19800,True
+3543009,4341,Springwater,Township,Simcoe,lower,Springwater (Township),916900,True
+3543014,4312,Bradford West Gwillimbury,Town,Simcoe,lower,Bradford West Gwillimbury (Town),3400,True
+3543015,4351,Severn,Township,Simcoe,lower,Severn (Township),1206100,True
+3543017,4316,Innisfil,Town,Simcoe,lower,Innisfil (Town),77000,True
+3543019,4348,Ramara,Township,Simcoe,lower,Ramara (Township),1160500,True
+3543021,4321,Essa,Township,Simcoe,lower,Essa (Township),800400,True
+3543023,4346,Oro-Medonte,Township,Simcoe,lower,Oro-Medonte (Township),1493200,True
+3543031,4331,Collingwood,Town,Simcoe,lower,,0,False
+3543042,4342,Barrie,City,Simcoe,lower,,0,False
+3543052,4352,Orillia,City,Simcoe,lower,,0,False
+3543064,4364,Wasaga Beach,Town,Simcoe,lower,Wasaga Beach (Town),943100,True
+3543068,4368,Tiny,Township,Simcoe,lower,Tiny (Township),1887500,True
+3543071,4353,Tay,Township,Simcoe,lower,Tay (Township),1623700,True
+3543072,4372,Penetanguishene,Town,Simcoe,lower,Penetanguishene (Town),294600,True
+3543074,4374,Midland,Town,Simcoe,lower,Midland (Town),599000,True
+3544002,4402,Gravenhurst,Town,Muskoka,lower,Gravenhurst (Town),2076300,True
+3544018,4418,Bracebridge,Town,Muskoka,lower,Bracebridge (Town),1691100,True
+3544027,4427,Lake of Bays,Township,Muskoka,lower,Lake of Bays (Township),847800,True
+3544042,4442,Huntsville,Town,Muskoka,lower,Huntsville (Town),2042900,True
+3544053,4453,Muskoka Lakes,Township,Muskoka,lower,Muskoka Lakes (Township),1602900,True
+3544065,4465,Georgian Bay,Township,Muskoka,lower,Georgian Bay (Township),1168900,True
+3546005,4601,Highlands East,Municipality,Haliburton,lower,Highlands East (Municipality),2136300,True
+3546015,4616,Minden Hills,Township,Haliburton,lower,Minden Hills (Township),2044000,True
+3546018,4621,Algonquin Highlands,Township,Haliburton,lower,Algonquin Highlands (Township),1339600,True
+3546024,4624,Dysart and Others,Township,Haliburton,lower,Dysart et al (Municipality),2032200,True
+3547002,4702,Arnprior,Town,Renfrew,lower,Arnprior (Town),1359500,True
+3547003,4701,McNab/Braeside,Township,Renfrew,lower,McNab-Braeside (Township),538500,True
+3547008,4706,Greater Madawaska,Township,Renfrew,lower,Greater Madawaska (Township),648800,True
+3547020,4719,"Brudenell, Lyndoch and Raglan",Township,Renfrew,lower,"Brudenell, Lyndoch and Raglan (Township)",851300,True
+3547030,4726,Madawaska Valley,Township,Renfrew,lower,Madawaska Valley (Township),1710900,True
+3547033,4731,"Killaloe, Hagarty and Richards",Township,Renfrew,lower,"Killaloe, Hagarty and Richards (Township)",1056000,True
+3547035,4738,Bonnechere Valley,Township,Renfrew,lower,Bonnechere Valley (Township),1609200,True
+3547043,4742,Admaston/Bromley,Township,Renfrew,lower,Admaston-Bromley (Township),463200,True
+3547046,4746,Horton,Township,Renfrew,lower,Horton (Township),265600,True
+3547048,4748,Renfrew,Town,Renfrew,lower,Renfrew (Town),2763000,True
+3547056,4758,Whitewater Region,Township,Renfrew,lower,Whitewater Region (Township),1227200,True
+3547064,4764,Pembroke,City,Renfrew,lower,Pembroke (City),1698700,True
+3547070,4769,North Algona Wilberforce,Township,Renfrew,lower,North Algona Wilberforce (Township),701900,True
+3547075,4766,Laurentian Valley,Township,Renfrew,lower,Laurentian Valley (Township),683900,True
+3547076,4779,Petawawa,Town,Renfrew,lower,Petawawa (Town),176800,True
+3547090,4792,Laurentian Hills,Town,Renfrew,lower,Laurentian Hills (Town),259800,True
+3547096,4796,Deep River,Town,Renfrew,lower,Deep River (Town),395400,True
+3547098,4798,"Head, Clara and Maria",Township,Renfrew,lower,"Head, Clara and Maria (Township)",147800,True
+3548001,4801,South Algonquin,Township,Nipissing,lower,South Algonquin (Township),1146200,True
+3548013,4816,Papineau-Cameron,Township,Nipissing,lower,Papineau-Cameron (Township),367800,True
+3548019,4819,Mattawan,Township,Nipissing,lower,Mattawan (Municipality),145900,True
+3548021,4821,Mattawa,Town,Nipissing,lower,Mattawa (Town),1406000,True
+3548022,4822,Calvin,Township,Nipissing,lower,Calvin (Municipality),172000,True
+3548027,4826,Bonfield,Township,Nipissing,lower,Bonfield (Township),779200,True
+3548031,4831,Chisholm,Township,Nipissing,lower,Chisholm (Township),562600,True
+3548034,4834,East Ferris,Township,Nipissing,lower,East Ferris (Municipality),970400,True
+3548044,4844,North Bay,City,Nipissing,lower,North Bay (City),11548700,True
+3548055,4852,West Nipissing / Nipissing Ouest,Municipality,Nipissing,lower,West Nipissing (Municipality),7166200,True
+3548069,4869,Temagami,Municipality,Nipissing,lower,Temagami (Municipality),918100,True
+3549003,4903,Seguin,Township,Parry Sound,lower,Seguin (Township),2229800,True
+3549005,4905,The Archipelago,Township,Parry Sound,lower,The Archipelago (Township),1538600,True
+3549012,4912,McMurrich/Monteith,Township,Parry Sound,lower,McMurrich-Monteith (Township),644100,True
+3549014,4914,Perry,Township,Parry Sound,lower,Perry (Township),1121600,True
+3549018,4918,Kearney,Town,Parry Sound,lower,Kearney (Town),800300,True
+3549019,4919,Armour,Township,Parry Sound,lower,Armour (Township),812100,True
+3549022,4922,Burk's Falls,Village,Parry Sound,lower,Burk's Falls (Village),669300,True
+3549024,4924,Ryerson,Township,Parry Sound,lower,Ryerson (Township),388200,True
+3549028,4928,McKellar,Township,Parry Sound,lower,McKellar (Township),877900,True
+3549031,4931,McDougall,Municipality,Parry Sound,lower,McDougall (Municipality),894600,True
+3549032,4932,Parry Sound,Town,Parry Sound,lower,Parry Sound (Town),2333100,True
+3549036,4936,Carling,Township,Parry Sound,lower,Carling (Township),822800,True
+3549039,4939,Whitestone,Municipality,Parry Sound,lower,Whitestone (Municipality),1292200,True
+3549043,4944,Magnetawan,Municipality,Parry Sound,lower,Magnetawan (Municipality),1356900,True
+3549046,4946,Strong,Township,Parry Sound,lower,Strong (Township),630400,True
+3549048,4948,Sundridge,Village,Parry Sound,lower,Sundridge (Village),530600,True
+3549051,4951,Joly,Township,Parry Sound,lower,Joly (Township),292400,True
+3549054,4954,Machar,Township,Parry Sound,lower,Machar (Township),638100,True
+3549056,4956,South River,Village,Parry Sound,lower,South River (Village),680500,True
+3549060,4959,Powassan,Municipality,Parry Sound,lower,Powassan (Municipality),1158100,True
+3549066,4966,Callander,Municipality,Parry Sound,lower,Callander (Municipality),668600,True
+3549071,4971,Nipissing,Township,Parry Sound,lower,Nipissing (Township),717300,True
+3551001,5101,Tehkummah,Township,Manitoulin,lower,Tehkummah (Township),422800,True
+3551006,5104,Central Manitoulin,Township,Manitoulin,lower,Central Manitoulin (Municipality),1630000,True
+3551011,5111,Assiginack,Township,Manitoulin,lower,Assiginack (Township),766700,True
+3551017,5119,Northeastern Manitoulin and the Islands,Town,Manitoulin,lower,Northeastern Manitoulin and The Islands (Municipality),1714900,True
+3551021,5121,Billings,Township,Manitoulin,lower,Billings (Township),620700,True
+3551024,5125,Gordon,Township,Manitoulin,lower,Gordon-Barrie Island (Municipality),751400,True
+3551026,5126,Gore Bay,Town,Manitoulin,lower,Gore Bay (Town),503900,True
+3551028,5128,Burpee and Mills,Township,Manitoulin,lower,Burpee and Mills (Township),373100,True
+3551034,5134,Cockburn Island,Township,Manitoulin,lower,Cockburn Island (Township),188800,True
+3551036,5136,Killarney,Municipality,Manitoulin,lower,Killarney (Municipality),525100,True
+3552001,5201,French River / Rivière des Français,Municipality,Sudbury,lower,French River (Municipality),2260700,True
+3552004,5204,St.-Charles,Municipality,Sudbury,lower,St. Charles (Municipality),917600,True
+3552013,5208,Markstay-Warren,Municipality,Sudbury,lower,Markstay-Warren (Municipality),1052500,True
+3552023,5218,Sables-Spanish Rivers,Township,Sudbury,lower,Sables-Spanish Rivers (Township),1945400,True
+3552026,5226,Espanola,Town,Sudbury,lower,Espanola (Town),1937500,True
+3552028,5228,Baldwin,Township,Sudbury,lower,Baldwin (Township),329100,True
+3552031,5231,Nairn and Hyman,Township,Sudbury,lower,Nairn and Hyman (Township),188100,True
+3552092,5292,Chapleau,Township,Sudbury,lower,Chapleau (Township),1468700,True
+3553005,5307,Greater Sudbury / Grand Sudbury,City,Greater Sudbury / Grand Sudbury,lower,Greater Sudbury (City),24319500,True
+3554001,5401,Coleman,Township,Timiskaming,lower,Coleman (Township),224300,True
+3554006,5406,Latchford,Town,Timiskaming,lower,Latchford (Town),147000,True
+3554008,5408,Cobalt,Town,Timiskaming,lower,Cobalt (Town),915900,True
+3554014,5414,Harris,Township,Timiskaming,lower,Harris (Township),111900,True
+3554020,5418,Temiskaming Shores,City,Timiskaming,lower,Temiskaming Shores (City),3803100,True
+3554021,5421,Hudson,Township,Timiskaming,lower,Hudson (Township),152100,True
+3554024,5424,Kerns,Township,Timiskaming,lower,Kerns (Township),127800,True
+3554026,5426,Harley,Township,Timiskaming,lower,Harley (Township),136400,True
+3554029,5429,Casey,Township,Timiskaming,lower,Casey (Township),123100,True
+3554032,5432,Brethour,Township,Timiskaming,lower,Brethour (Township),162900,True
+3554034,5434,Hilliard,Township,Timiskaming,lower,Hilliard (Township),158100,True
+3554036,5436,Armstrong,Township,Timiskaming,lower,Armstrong (Township),423200,True
+3554038,5438,Thornloe,Village,Timiskaming,lower,Thornloe (Village),142800,True
+3554042,5442,James,Township,Timiskaming,lower,James (Township),186300,True
+3554044,5447,Charlton and Dack,Municipality,Timiskaming,lower,Charlton and Dack (Municipality),221700,True
+3554049,5449,Evanturel,Township,Timiskaming,lower,Evanturel (Township),108100,True
+3554052,5452,Englehart,Town,Timiskaming,lower,Englehart (Town),883500,True
+3554054,5454,Chamberlain,Township,Timiskaming,lower,Chamberlain (Township),121200,True
+3554056,5456,Matachewan,Township,Timiskaming,lower,Matachewan (Township),201700,True
+3554058,5458,McGarry,Township,Timiskaming,lower,McGarry (Township),635000,True
+3554062,5462,Larder Lake,Township,Timiskaming,lower,Larder Lake (Township),692100,True
+3554066,5466,Gauthier,Township,Timiskaming,lower,Gauthier (Township),141200,True
+3554068,5468,Kirkland Lake,Town,Timiskaming,lower,Kirkland Lake (Town),6220400,True
+3556014,5614,Black River-Matheson,Township,Cochrane,lower,Black River-Matheson (Township),1250100,True
+3556027,5627,Timmins,City,Cochrane,lower,Timmins (City),11888500,True
+3556031,5631,Iroquois Falls,Town,Cochrane,lower,Iroquois Falls (Town),2420200,True
+3556042,5639,Cochrane,Town,Cochrane,lower,Cochrane (Town),2461300,True
+3556048,5648,Smooth Rock Falls,Town,Cochrane,lower,Smooth Rock Falls (Town),846200,True
+3556052,5652,Fauquier-Strickland,Township,Cochrane,lower,Fauquier-Strickland (Township),488700,True
+3556056,5656,Moonbeam,Township,Cochrane,lower,Moonbeam (Township),1031300,True
+3556066,5666,Kapuskasing,Town,Cochrane,lower,Kapuskasing (Town),4932500,True
+3556070,5670,Val Rita-Harty,Township,Cochrane,lower,Val Rita-Harty (Township),403400,True
+3556073,5673,Opasatika,Township,Cochrane,lower,Opasatika (Township),149300,True
+3556076,5676,Hearst,Town,Cochrane,lower,Hearst (Town),2493000,True
+3556077,5677,Mattice-Val Côté,Township,Cochrane,lower,Mattice-Val Côté (Township),352300,True
+3556106,5665,Moosonee,Town,Cochrane,lower,,0,False
+3557001,5701,Jocelyn,Township,Algoma,lower,Jocelyn (Township),387800,True
+3557004,5704,Hilton,Township,Algoma,lower,Hilton (Township),330700,True
+3557006,5706,Hilton Beach,Village,Algoma,lower,Hilton Beach (Village),221500,True
+3557008,5708,St. Joseph,Township,Algoma,lower,St. Joseph (Township),827800,True
+3557011,5711,Laird,Township,Algoma,lower,Laird (Township),375400,True
+3557014,5714,Tarbutt and Tarbutt Additional,Township,Algoma,lower,Tarbutt (Township),247800,True
+3557016,5716,Johnson,Township,Algoma,lower,Johnson (Township),520700,True
+3557019,5719,Plummer Additional,Township,Algoma,lower,Plummer Additional (Township),585600,True
+3557021,5721,Bruce Mines,Town,Algoma,lower,Bruce Mines (Town),352000,True
+3557028,5728,Thessalon,Town,Algoma,lower,Thessalon (Town),802500,True
+3557035,5724,Huron Shores,Municipality,Algoma,lower,Huron Shores (Municipality),1460100,True
+3557038,5738,Blind River,Town,Algoma,lower,Blind River (Town),2816000,True
+3557039,5739,Spanish,Town,Algoma,lower,Spanish (Town),625700,True
+3557040,5740,North Shore,Township,Algoma,lower,The North Shore (Township),376400,True
+3557041,5741,Elliot Lake,City,Algoma,lower,Elliot Lake (City),8685600,True
+3557051,5751,"Macdonald, Meredith and Aberdeen Additional",Township,Algoma,lower,"Macdonald, Meredith and Aberdeen Additional (Township)",663400,True
+3557061,5761,Sault Ste. Marie,City,Algoma,lower,Sault Ste. Marie (City),20028500,True
+3557066,5766,Prince,Township,Algoma,lower,Prince (Township),217000,True
+3557079,5779,Dubreuilville,Township,Algoma,lower,Dubreuilville (Township),301100,True
+3557091,5791,White River,Township,Algoma,lower,White River (Township),565900,True
+3557096,5796,Hornepayne,Township,Algoma,lower,Hornepayne (Township),625300,True
+3558001,5801,Neebing,Municipality,Thunder Bay,lower,Neebing (Municipality),597100,True
+3558004,5804,Thunder Bay,City,Thunder Bay,lower,Thunder Bay (City),24348600,True
+3558011,5808,Oliver Paipoonge,Municipality,Thunder Bay,lower,Oliver Paipoonge (Municipality),1074700,True
+3558012,5812,Gillies,Township,Thunder Bay,lower,Gillies (Township),195300,True
+3558016,5816,O'Connor,Township,Thunder Bay,lower,O'Connor (Township),174700,True
+3558019,5819,Conmee,Township,Thunder Bay,lower,Conmee (Township),222400,True
+3558028,5828,Shuniah,Township,Thunder Bay,lower,Shuniah (Municipality),984800,True
+3558034,5834,Dorion,Township,Thunder Bay,lower,Dorion (Township),120700,True
+3558041,5841,Red Rock,Township,Thunder Bay,lower,Red Rock (Township),664300,True
+3558044,5844,Nipigon,Township,Thunder Bay,lower,Nipigon (Township),1052400,True
+3558051,5851,Schreiber,Township,Thunder Bay,lower,Schreiber (Township),881200,True
+3558054,5854,Terrace Bay,Township,Thunder Bay,lower,Terrace Bay (Township),987100,True
+3558059,5859,Marathon,Town,Thunder Bay,lower,Marathon (Town),1744500,True
+3558066,5866,Manitouwadge,Township,Thunder Bay,lower,Manitouwadge (Township),1815500,True
+3558075,5876,Greenstone,Municipality,Thunder Bay,lower,Greenstone (Municipality),2171100,True
+3559001,5901,Atikokan,Township,Rainy River,lower,Atikokan (Town),1636900,True
+3559011,5911,Alberton,Township,Rainy River,lower,Alberton (Township),186200,True
+3559012,5912,Fort Frances,Town,Rainy River,lower,Fort Frances (Town),3817800,True
+3559016,5916,La Vallee,Township,Rainy River,lower,La Vallee (Township),314100,True
+3559019,5919,Emo,Township,Rainy River,lower,Emo (Township),414100,True
+3559024,5924,Chapple,Township,Rainy River,lower,Chapple (Township),367000,True
+3559031,5931,Morley,Township,Rainy River,lower,Morley (Township),210800,True
+3559040,5934,Dawson,Township,Rainy River,lower,Dawson (Township),472400,True
+3559042,5942,Rainy River,Town,Rainy River,lower,Rainy River (Town),676300,True
+3559047,5946,Lake of the Woods,Township,Rainy River,lower,Lake of the Woods (Township),708200,True
+3560001,6001,Ignace,Township,Kenora,lower,Ignace (Township),983300,True
+3560008,6008,Sioux Narrows - Nestor Falls,Township,Kenora,lower,Sioux Narrows-Nestor Falls (Township),813400,True
+3560010,6016,Kenora,City,Kenora,lower,Kenora (City),3362200,True
+3560021,6021,Machin,Township,Kenora,lower,Machin (Municipality),392900,True
+3560027,6026,Dryden,City,Kenora,lower,Dryden (City),2530400,True
+3560032,6042,Ear Falls,Township,Kenora,lower,Ear Falls (Township),523700,True
+3560034,6034,Sioux Lookout,Municipality,Kenora,lower,Sioux Lookout (Municipality),1610800,True
+3560042,6041,Red Lake,Municipality,Kenora,lower,Red Lake (Municipality),961400,True
+3560049,6049,Pickle Lake,Township,Kenora,lower,Pickle Lake (Township),339100,True
+3560100,5776,Wawakapewin (Long Dog Lake),Indian reserve,Kenora,lower,Wawa (Municipality),1526500,True
