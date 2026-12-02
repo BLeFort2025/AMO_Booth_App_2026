@@ -373,11 +373,17 @@ def generate_roma_pdf(data: Dict[str, Any]) -> bytes:
     rscm = data.get("muni_rscm", 0.0)
     fam = data.get("muni_fam", 0.0)
     fam_is_na = data.get("muni_fam_is_na", False)
+    fam_is_exc = data.get("muni_fam_is_exception", False)
     region = data.get("muni_region", "")
     is_northern = region in ["Northeast", "Northwest"]
     pass_rscm = rscm >= 0.25
     pass_fam = fam > 0.05
-    fam_val_txt = "N/A (MoF RSCM < 25%)" if (fam_is_na and rscm < 0.25) else f"{fam:.1%}"
+    if fam_is_exc:
+        fam_val_txt = f"Est. {fam:.1%} (OFA Exception)"
+    elif fam_is_na and rscm < 0.25:
+        fam_val_txt = "N/A (MoF RSCM < 25%)"
+    else:
+        fam_val_txt = f"{fam:.1%}"
 
     tbl1_y = sec1_y + 11
     col_w1 = [48, 50, 52, 36]

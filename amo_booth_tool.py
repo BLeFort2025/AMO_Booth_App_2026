@@ -228,11 +228,28 @@ if not ompf_2026_df.empty:
     ompf_2026_lookup = dict(zip(ompf_2026_df["sgc_code"], ompf_2026_df["ompf_2026"]))
     HAS_OMPF_2026 = True
 
+# Explicit OFA Rural-Agricultural FAM Exception (MoF leaves FAM blank when RSCM < 25%):
+# Strathroy-Caradoc (FIR 3916, SGC 3539015: RSCM 21.1%, 16.2% Farm CVA, Est. 92.7% farmland area)
+# Port Hope (FIR 1423, SGC 3514020: RSCM 24.6%, 9.1% Farm CVA, Est. 53.2% farmland area)
+FAM_EXCEPTION_ESTIMATES = {
+    3916: 0.927,  # Strathroy-Caradoc Tp
+    1423: 0.532,  # Port Hope M
+}
+
+
+def _to_fir_int(fir_code):
+    try:
+        return int(fir_code)
+    except Exception:
+        return -1
+
+
 def is_eligible(fir_code):
-    """Apply the 3-Gate eligibility test: Northern Ontario OR RSCM >= 25% OR FAM > 5%."""
-    rscm = rscm_lookup.get(fir_code, 0.0)
-    fam = fam_lookup.get(fir_code, 0.0)
-    region = region_lookup.get(fir_code, "")
+    """Apply the 3-Gate eligibility test: Northern Ontario OR RSCM >= 25% OR FAM > 5% (incl. OFA FAM exceptions)."""
+    fc = _to_fir_int(fir_code)
+    rscm = rscm_lookup.get(fc, 0.0)
+    fam = FAM_EXCEPTION_ESTIMATES.get(fc, fam_lookup.get(fc, 0.0))
+    region = region_lookup.get(fc, "")
     is_northern = region in ["Northeast", "Northwest"]
     return is_northern or rscm >= 0.25 or fam > 0.05
 
@@ -395,12 +412,19 @@ st.markdown(f"### Key Fiscal Metrics for **{selected_name}**")
 st.caption(f"🏛️ **Classification:** {type_desc} · **County/Region:** {muni_county or 'N/A'} · **SGC Code:** `{selected_sgc}` · **FIR Code:** `{fir_code}`")
 
 # --- Eligibility Banner ---
-muni_rscm = rscm_lookup.get(fir_code, 0.0)
-muni_fam = fam_lookup.get(fir_code, 0.0)
-muni_fam_is_na = fam_na_lookup.get(fir_code, False)
-muni_region = region_lookup.get(fir_code, "")
-muni_eligible = is_eligible(fir_code)
-fam_display_str = "N/A (Not published by MoF when RSCM < 25%)" if (muni_fam_is_na and muni_rscm < 0.25) else f"{muni_fam:.1%}"
+fc_int = _to_fir_int(fir_code)
+muni_rscm = rscm_lookup.get(fc_int, 0.0)
+muni_fam_is_exception = fc_int in FAM_EXCEPTION_ESTIMATES
+muni_fam = FAM_EXCEPTION_ESTIMATES[fc_int] if muni_fam_is_exception else fam_lookup.get(fc_int, 0.0)
+muni_fam_is_na = False if muni_fam_is_exception else fam_na_lookup.get(fc_int, False)
+muni_region = region_lookup.get(fc_int, "")
+muni_eligible = is_eligible(fc_int)
+if muni_fam_is_exception:
+    fam_display_str = f"Est. {muni_fam:.1%} (OFA Ag Exception; MoF N/A)"
+elif muni_fam_is_na and muni_rscm < 0.25:
+    fam_display_str = "N/A (Not published by MoF when RSCM < 25%)"
+else:
+    fam_display_str = f"{muni_fam:.1%}"
 
 def safe_val(v):
     return float(v) if pd.notna(v) else 0.0
@@ -412,7 +436,10 @@ if muni_eligible:
     if muni_rscm >= 0.25:
         reasons.append(f"RSCM ≥ 25% ({muni_rscm:.1%})")
     if muni_fam > 0.05:
-        reasons.append(f"FAM > 5% ({muni_fam:.1%})")
+        if muni_fam_is_exception:
+            reasons.append(f"FAM > 5% (Est. {muni_fam:.1%} — OFA Rural Ag Exception; MoF omits FAM below 25% RSCM)")
+        else:
+            reasons.append(f"FAM > 5% ({muni_fam:.1%})")
     st.success(f"✅ **{selected_name}** qualifies under the proposed Rural OMPF Guidelines — {', '.join(reasons)}")
 else:
     st.error(f"🚫 **{selected_name}** would NOT qualify under the proposed Rural OMPF Guidelines based on published MoF data (RSCM: {muni_rscm:.1%} | FAM: {fam_display_str} | Region: {muni_region or 'N/A'})")
@@ -679,6 +706,7 @@ report_payload = {
     "muni_rscm": muni_rscm,
     "muni_fam": muni_fam,
     "muni_fam_is_na": muni_fam_is_na,
+    "muni_fam_is_exception": muni_fam_is_exception,
     "muni_region": muni_region,
     "muni_eligible": muni_eligible,
     "current_ratio": current_ratio,
